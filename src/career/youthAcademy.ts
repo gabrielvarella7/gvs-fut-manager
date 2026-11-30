@@ -1,5 +1,8 @@
-import { embaralharNomesVarzea } from '../data/jogadoresVarzea';
 import { criarRng } from '../engine/matchEngine';
+import {
+  gerarDataNascimento,
+  gerarIdentidadeJogadorFicticio,
+} from '../utils/playerNameGenerator';
 import type {
   AtributosJogador,
   FormacaoBaseJogador,
@@ -217,6 +220,8 @@ function aplicarBonusAtributos(attrs: AtributosJogador, bonus: number, rnd: () =
 export function gerarJovemSub20(params: {
   id: number;
   nome: string;
+  nome_completo?: string;
+  data_nascimento?: string;
   posicao: Posicao;
   idade: number;
   foco: FocoCategoriaBase;
@@ -226,7 +231,7 @@ export function gerarJovemSub20(params: {
   seed: number;
   rnd: () => number;
 }): JovemSub20 {
-  const { id, nome, posicao, idade, foco, qualidade, diretor, rodada, rnd } = params;
+  const { id, nome, nome_completo, data_nascimento, posicao, idade, foco, qualidade, diretor, rodada, rnd } = params;
   const pesos = pesosTierBase(qualidade, diretor);
   const tier = sortearTier(pesos, rnd);
   const tetoRange = TIER_TETO[tier];
@@ -275,7 +280,10 @@ export function gerarJovemSub20(params: {
   return {
     id,
     nome,
+    nome_completo,
     idade,
+    data_nascimento:
+      data_nascimento ?? gerarDataNascimento({ idade, seed: id ^ params.seed }),
     posicao,
     atributos,
     overall,
@@ -358,7 +366,10 @@ export function jovemParaJogadorProfissional(
     id: jovem.id,
     time_id: timeId,
     nome: jovem.nome,
+    nome_completo: jovem.nome_completo,
     idade: jovem.idade,
+    data_nascimento:
+      jovem.data_nascimento ?? gerarDataNascimento({ idade: jovem.idade, seed: jovem.id }),
     posicao: jovem.posicao,
     atributos: jovem.atributos,
     overall: jovem.overall,
@@ -443,16 +454,22 @@ export function gerarSafraAnual(params: {
   const elencoPro = params.jogadores.filter((j) => j.time_id === params.time.id);
   let sub20 = [...(base.elencoSub20 ?? [])];
   const qtd = randInt(rnd, 4, 7);
-  const nomes = embaralharNomesVarzea(params.seed);
+  const nomesEmUso = new Set([
+    ...params.jogadores.map((j) => j.nome),
+    ...sub20.map((j) => j.nome),
+  ]);
   const novos: JovemSub20[] = [];
 
   for (let i = 0; i < qtd; i++) {
     const id = proximoIdJogador(params.jogadores, [...sub20, ...novos]);
     const pos = escolherPosicaoBase(base.foco, elencoPro, rnd);
     const idade = randInt(rnd, 16, 19);
+    const identidade = gerarIdentidadeJogadorFicticio(nomesEmUso, rnd);
     const jovem = gerarJovemSub20({
       id,
-      nome: nomes[(id + i) % nomes.length] ?? `Promessa ${id}`,
+      nome: identidade.nomeConhecido,
+      nome_completo: identidade.nomeCompleto,
+      data_nascimento: gerarDataNascimento({ idade, seed: id ^ params.seed }),
       posicao: pos,
       idade,
       foco: base.foco,
@@ -514,16 +531,22 @@ export function gerarGotejamentoTrimestral(params: {
   const elencoPro = params.jogadores.filter((j) => j.time_id === params.time.id);
   let sub20 = [...(base.elencoSub20 ?? [])];
   const qtd = rnd() < 0.55 ? 1 : 2;
-  const nomes = embaralharNomesVarzea(params.seed ^ params.rodada);
+  const nomesEmUso = new Set([
+    ...params.jogadores.map((j) => j.nome),
+    ...sub20.map((j) => j.nome),
+  ]);
   const novos: JovemSub20[] = [];
 
   for (let i = 0; i < qtd; i++) {
     const id = proximoIdJogador(params.jogadores, [...sub20, ...novos]);
     const pos = escolherPosicaoBase(base.foco, elencoPro, rnd);
     const idade = randInt(rnd, 16, 19);
+    const identidade = gerarIdentidadeJogadorFicticio(nomesEmUso, rnd);
     const jovem = gerarJovemSub20({
       id,
-      nome: nomes[(id + i * 3) % nomes.length] ?? `Indicação ${id}`,
+      nome: identidade.nomeConhecido,
+      nome_completo: identidade.nomeCompleto,
+      data_nascimento: gerarDataNascimento({ idade, seed: id ^ params.seed ^ params.rodada }),
       posicao: pos,
       idade,
       foco: base.foco,

@@ -10,9 +10,14 @@ import {
   type TimeMercado,
 } from './mercadoTransferencias';
 import type { Time } from '../types/schema';
+import { garantirIdentidadeJogador } from '../utils/playerNameGenerator';
 
-export function enriquecerJogadorComContrato(j: Jogador): Jogador {
-  const comGenetica = garantirGeneticaJogador(garantirAtributosJogador(j));
+export function enriquecerJogadorComContrato(
+  j: Jogador,
+  nomesJaEmUso?: Set<string>,
+): Jogador {
+  const comIdentidade = garantirIdentidadeJogador(j, nomesJaEmUso);
+  const comGenetica = garantirGeneticaJogador(garantirAtributosJogador(comIdentidade));
   let base: Jogador;
   if (comGenetica.contrato && comGenetica.suscetibilidade && comGenetica.valor_mercado) {
     base = comGenetica;
@@ -49,8 +54,9 @@ export function enriquecerJogadorComContrato(j: Jogador): Jogador {
 }
 
 export function enriquecerElenco(jogadores: Jogador[]): Jogador[] {
-  // enriquecerJogadorComContrato já aplica PositionRecalculator.
-  return jogadores.map((j) => enriquecerJogadorComContrato(j));
+  const nomes = new Set<string>();
+  // enriquecerJogadorComContrato já aplica PositionRecalculator + identidade.
+  return jogadores.map((j) => enriquecerJogadorComContrato(j, nomes));
 }
 
 export function atualizarSuscetibilidadeElenco(

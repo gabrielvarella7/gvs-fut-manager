@@ -22,8 +22,11 @@ export function rotuloCompeticaoSub23(nomeBase?: string | null): string {
 export interface AtletaSub23 {
   id: number;
   time_id: string;
+  /** Vulgo em listas. */
   nome: string;
+  nome_completo?: string;
   idade: number;
+  data_nascimento?: string;
   posicao: Posicao;
   atributos: AtributosJogador;
   overall: number;

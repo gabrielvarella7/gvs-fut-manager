@@ -169,6 +169,7 @@ import {
   rodadaEncerradaNoEstado,
   sincronizarCarreiraDexie,
 } from '../db/careerPersistence';
+import { aplicarAniversariosDoDia } from '../utils/playerNameGenerator';
 
 const desempenhoZerado = () => ({
   pontos: 0,
@@ -228,6 +229,8 @@ interface GameStore extends EstadoCarreira {
   fecharPerfilJogador: () => void;
   abrirPerfilStaff: (id: string) => void;
   fecharPerfilStaff: () => void;
+  /** Edita o vulgo (nome de listas); nome_completo permanece intacto. */
+  atualizarVulgoJogador: (id: number, vulgo: string) => boolean;
   abrirElencoClube: (clubeId: string) => void;
   fecharElencoClube: () => void;
   registrarResultadoPartida: (jogoId: number, result: MatchSimResult) => void;
@@ -978,10 +981,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
       alinhamento11: s.alinhamento11,
       banco11: s.banco11,
     });
+    let aspirantes = s.aspirantesS23;
+    if (aspirantes) {
+      const elencos: typeof aspirantes.elencos = {};
+      for (const [tid, elenco] of Object.entries(aspirantes.elencos)) {
+        elencos[tid] = aplicarAniversariosDoDia(elenco, estado.dataAtualISO).lista;
+      }
+      aspirantes = { ...aspirantes, elencos };
+    }
     set({
       brasileirao: estado,
       jogadoresReais: tick.jogadores,
       mundoClube: mundo,
+      aspirantesS23: aspirantes,
       financas: tick.financas,
       negociacoesTransferencia: tick.negociacoes,
       alinhamento11: tick.alinhamento11,
@@ -1546,6 +1558,59 @@ export const useGameStore = create<GameStore>((set, get) => ({
       tela: s.perfilRetornoTela || 'staff',
       perfilRetornoTela: 'staff',
     })),
+  atualizarVulgoJogador: (id, vulgo) => {
+    const limpo = vulgo.trim().replace(/\s+/g, ' ').slice(0, 48);
+    if (!limpo) return false;
+    const s = get();
+    const idxPro = s.jogadoresReais.findIndex((j) => j.id === id);
+    if (idxPro >= 0) {
+      const jogadores = s.jogadoresReais.map((j) =>
+        j.id === id ? { ...j, nome: limpo } : j,
+      );
+      set({ jogadoresReais: jogadores });
+      void persistirJogadoresDexie(jogadores).catch(console.error);
+      return true;
+    }
+    if (s.timesFicticios.some((t) => t.jogadores.some((j) => j.id === id))) {
+      set({
+        timesFicticios: s.timesFicticios.map((t) => ({
+          ...t,
+          jogadores: t.jogadores.map((j) => (j.id === id ? { ...j, nome: limpo } : j)),
+        })),
+      });
+      return true;
+    }
+    if (s.mundoClube?.base.elencoSub20?.some((j) => j.id === id)) {
+      set({
+        mundoClube: {
+          ...s.mundoClube,
+          base: {
+            ...s.mundoClube.base,
+            elencoSub20: s.mundoClube.base.elencoSub20!.map((j) =>
+              j.id === id ? { ...j, nome: limpo } : j,
+            ),
+          },
+        },
+      });
+      return true;
+    }
+    if (s.aspirantesS23) {
+      let mudou = false;
+      const elencos: typeof s.aspirantesS23.elencos = {};
+      for (const [tid, elenco] of Object.entries(s.aspirantesS23.elencos)) {
+        elencos[tid] = elenco.map((j) => {
+          if (j.id !== id) return j;
+          mudou = true;
+          return { ...j, nome: limpo };
+        });
+      }
+      if (mudou) {
+        set({ aspirantesS23: { ...s.aspirantesS23, elencos } });
+        return true;
+      }
+    }
+    return false;
+  },
   abrirElencoClube: (clubeId) =>
     set((s) => {
       if (!clubeId) return s;

@@ -1,5 +1,8 @@
-import { embaralharNomesVarzea } from '../data/jogadoresVarzea';
 import { criarRng } from '../engine/matchEngine';
+import {
+  gerarDataNascimento,
+  gerarIdentidadeJogadorFicticio,
+} from '../utils/playerNameGenerator';
 import type {
   AtletaSub23,
   OfertaDispensa,
@@ -134,6 +137,8 @@ export function gerarAtletaSub23(params: {
   id: number;
   timeId: string;
   nome: string;
+  nome_completo?: string;
+  data_nascimento?: string;
   posicao: Posicao;
   qualidade: number;
   diretor: number;
@@ -143,7 +148,8 @@ export function gerarAtletaSub23(params: {
   /** @deprecated OVR inicial usa pirâmide da base; plantel não ancora mais. */
   elencoPro?: ReadonlyArray<{ overall: number }>;
 }): AtletaSub23 {
-  const { id, timeId, nome, posicao, qualidade, diretor, rodada, rnd } = params;
+  const { id, timeId, nome, nome_completo, data_nascimento, posicao, qualidade, diretor, rodada, rnd } =
+    params;
   void params.elencoPro;
   const tier = sortearTier(pesosTier(qualidade, diretor), rnd);
   const tetoRange = TIER_TETO[tier];
@@ -192,7 +198,10 @@ export function gerarAtletaSub23(params: {
     id,
     time_id: timeId,
     nome,
+    nome_completo,
     idade,
+    data_nascimento:
+      data_nascimento ?? gerarDataNascimento({ idade, seed: id ^ params.seed }),
     posicao,
     atributos,
     overall,
@@ -216,16 +225,18 @@ export function gerarElencoSub23Clube(params: {
   elencoPro?: ReadonlyArray<{ overall: number }>;
 }): { elenco: AtletaSub23[]; proximoId: number } {
   const rnd = criarRng(params.seed);
-  const nomes = embaralharNomesVarzea(params.seed);
+  const nomesEmUso = new Set<string>();
   void params.elencoPro;
   const elenco: AtletaSub23[] = [];
   let id = params.idInicio;
   for (let i = 0; i < TAMANHO_ELENCO_SUB23; i++) {
     const pos = SLOT_POSICOES[i] ?? POSICOES_TODAS[i % POSICOES_TODAS.length]!;
+    const identidade = gerarIdentidadeJogadorFicticio(nomesEmUso, rnd);
     const atleta = gerarAtletaSub23({
       id,
       timeId: params.time.id,
-      nome: nomes[(id + i) % nomes.length] ?? `Aspirante ${id}`,
+      nome: identidade.nomeConhecido,
+      nome_completo: identidade.nomeCompleto,
       posicao: pos,
       qualidade: params.qualidade,
       diretor: params.diretor,
@@ -262,7 +273,11 @@ export function atletaSub23ParaProfissional(
     id: atleta.id,
     time_id: atleta.time_id,
     nome: atleta.nome,
+    nome_completo: atleta.nome_completo,
     idade: atleta.idade,
+    data_nascimento:
+      atleta.data_nascimento ??
+      gerarDataNascimento({ idade: atleta.idade, seed: atleta.id }),
     posicao: atleta.posicao,
     atributos: atleta.atributos,
     overall: atleta.overall,
@@ -347,12 +362,18 @@ export function promoverSub23ParaPro(params: {
     ...params.aspirantes,
     elencos: { ...params.aspirantes.elencos, [params.clubeId]: elenco },
   });
-  const nomes = embaralharNomesVarzea(params.seed ^ novoId);
+  const nomesEmUso = new Set([
+    ...params.jogadores.map((j) => j.nome),
+    ...elenco.map((j) => j.nome),
+    promovido.nome,
+  ]);
+  const identidade = gerarIdentidadeJogadorFicticio(nomesEmUso, rnd);
   const elencoPro = params.jogadores.filter((j) => j.time_id === params.clubeId);
   const reposicao = gerarAtletaSub23({
     id: novoId,
     timeId: params.clubeId,
-    nome: nomes[novoId % nomes.length] ?? `Aspirante ${novoId}`,
+    nome: identidade.nomeConhecido,
+    nome_completo: identidade.nomeCompleto,
     posicao: atleta.posicao,
     qualidade,
     diretor,

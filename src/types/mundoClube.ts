@@ -57,8 +57,11 @@ export type TierCategoriaBase = 'FRACO' | 'MEDIO' | 'BOM' | 'CRAQUE';
 
 export interface JovemSub20 {
   id: number;
+  /** Vulgo em listas. */
   nome: string;
+  nome_completo?: string;
   idade: number;
+  data_nascimento?: string;
   posicao: Posicao;
   atributos: AtributosJogador;
   overall: number;

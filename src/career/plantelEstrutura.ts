@@ -1,5 +1,9 @@
 import { criarRng } from '../engine/matchEngine';
 import type { Jogador, Posicao } from '../types/schema';
+import {
+  gerarDataNascimento,
+  gerarIdentidadeJogadorFicticio,
+} from '../utils/playerNameGenerator';
 
 /** Campos mínimos para calibrar OVR dos extras (Time completo ou fictício). */
 export type TimeForcaRef = {
@@ -95,6 +99,7 @@ export function completarElencoEstrutura30(
 
   let maxId = jogadores.reduce((m, j) => Math.max(m, j.id), 0);
   const extras: Jogador[] = [];
+  const nomesEmUso = new Set(jogadores.map((j) => j.nome));
 
   for (const [timeId, elenco] of porClube) {
     const teto = TAMANHO_ELENCO_ESTRUTURA;
@@ -115,11 +120,14 @@ export function completarElencoEstrutura30(
       const idade = 18 + Math.floor(rnd() * 16);
       const atributos = gerarAtributosNovos(pos, base, maxId, idade, rnd);
       const overall = overallDeAtributos(pos, atributos);
+      const identidade = gerarIdentidadeJogadorFicticio(nomesEmUso, rnd);
       const novo: Jogador = {
         id: maxId,
         time_id: timeId,
-        nome: `Atleta ${pos} ${working.length + 1}`,
+        nome: identidade.nomeConhecido,
+        nome_completo: identidade.nomeCompleto,
         idade,
+        data_nascimento: gerarDataNascimento({ idade, seed: maxId }),
         posicao: pos,
         atributos,
         overall,

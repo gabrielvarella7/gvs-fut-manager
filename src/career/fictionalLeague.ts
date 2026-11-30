@@ -1,5 +1,4 @@
 import { sortearNomesAmadores } from '../data/clubesAmadores';
-import { embaralharNomesVarzea } from '../data/jogadoresVarzea';
 import { LISTA_ESQUEMAS } from '../data/esquemasTaticos';
 import { gerarAtributosNovos, overallDeAtributos } from './atributosJogador';
 import { gerarGeneticaAtleta } from './genetica';
@@ -7,6 +6,10 @@ import { SLOTS_PLANTEL_30, statusEscalacaoPorSlot } from './plantelEstrutura';
 import type { Jogador } from '../types/schema';
 import type { TimeFicticio, JogoTorneio, DesempenhoTorneio } from './types';
 import { criarRng } from '../engine/matchEngine';
+import {
+  gerarDataNascimento,
+  gerarIdentidadeJogadorFicticio,
+} from '../utils/playerNameGenerator';
 
 /** IDs do torneio amador (evitam colisão com partidas do Brasileirão, que começam em 1). */
 export const ID_TORNEIO_AMADOR_BASE = 9000;
@@ -37,13 +40,7 @@ const SQUAD = SLOTS_PLANTEL_30;
 export function gerarTimesFicticios(seed: number, qtd = 8): TimeFicticio[] {
   const rnd = criarRng(seed);
   const nomes = sortearNomesAmadores(seed, qtd);
-  const nomesJogadores = embaralharNomesVarzea(seed ^ 0x9e3779b9);
-  let indiceNome = 0;
-  const proximoNome = () => {
-    const nome = nomesJogadores[indiceNome % nomesJogadores.length];
-    indiceNome += 1;
-    return nome;
-  };
+  const nomesEmUso = new Set<string>();
   const times: TimeFicticio[] = [];
 
   for (let i = 0; i < qtd; i++) {
@@ -59,11 +56,14 @@ export function gerarTimesFicticios(seed: number, qtd = 8): TimeFicticio[] {
       const idade = 20 + Math.floor(rnd() * 12);
       const atributos = gerarAtributosNovos(pos, base, pid, idade, rnd);
       const overall = overallDeAtributos(pos, atributos);
+      const identidade = gerarIdentidadeJogadorFicticio(nomesEmUso, rnd);
       jogadores.push({
         id: pid,
         time_id: id,
-        nome: proximoNome(),
+        nome: identidade.nomeConhecido,
+        nome_completo: identidade.nomeCompleto,
         idade,
+        data_nascimento: gerarDataNascimento({ idade, seed: pid }),
         posicao: pos,
         atributos,
         overall,

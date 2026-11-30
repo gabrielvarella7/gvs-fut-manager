@@ -1,6 +1,9 @@
 import { db } from '../db/database';
 import type { Jogador } from '../types/schema';
-import { garantirNomeRealJogador } from '../utils/playerNameGenerator';
+import {
+  aplicarAniversariosDoDia,
+  garantirIdentidadeJogador,
+} from '../utils/playerNameGenerator';
 import { verificarEIniciarNovaTemporada } from './seasonCalendarEngine';
 import { simularJogosParalelosDaData } from './roundParallelEngine';
 import type { EstatisticasTemporadaJogador } from './playerRankingsAndValuation';
@@ -88,13 +91,25 @@ export async function executarIrParaProximoDia(params: {
   await db.transaction('rw', [db.jogadores, db.meta], async () => {
     const todosJogadores = await db.jogadores.toArray();
     const nomesEmUso = new Set(todosJogadores.map((j) => j.nome));
+    const higienizados = todosJogadores.map((j) =>
+      garantirIdentidadeJogador(j, nomesEmUso, { dataRefISO: novaDataISO }),
+    );
+    const { lista: comIdade } = aplicarAniversariosDoDia(higienizados, novaDataISO);
     const atualizados: Jogador[] = [];
 
-    for (const j of todosJogadores) {
-      const higienizado = garantirNomeRealJogador(j, nomesEmUso);
-      const novaEnergia = j.energia < 100 ? Math.min(100, j.energia + calcularRecuperacaoDiaria(j)) : 100;
-      if (higienizado.nome !== j.nome || novaEnergia !== j.energia) {
-        atualizados.push({ ...higienizado, energia: novaEnergia });
+    for (let i = 0; i < todosJogadores.length; i++) {
+      const j = todosJogadores[i]!;
+      const next = comIdade[i]!;
+      const novaEnergia =
+        j.energia < 100 ? Math.min(100, j.energia + calcularRecuperacaoDiaria(next)) : 100;
+      if (
+        next.nome !== j.nome ||
+        next.nome_completo !== j.nome_completo ||
+        next.data_nascimento !== j.data_nascimento ||
+        next.idade !== j.idade ||
+        novaEnergia !== j.energia
+      ) {
+        atualizados.push({ ...next, energia: novaEnergia });
       }
     }
 

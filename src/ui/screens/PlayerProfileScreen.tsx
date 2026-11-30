@@ -6,10 +6,12 @@ import {
 } from '../../career/energia';
 import {
   listagemPosicoesAfinidade,
+  nomeCompletoJogador,
   particularidadesJogador,
   resumoFinanceiro,
   rotuloPosicao,
   rotuloStatus,
+  stringPosicoesNativas,
   visaoGeralAtributos,
   visaoGeralReferencia,
 } from '../../career/perfilJogador';
@@ -19,6 +21,11 @@ import { AtributosRadar } from '../components/AtributosRadar';
 import { ModalVisaoAtributos } from '../components/ModalVisaoAtributos';
 import { ClubNameLink } from '../components/ClubNameLink';
 import { pretensaoClubeVendedor } from '../../career/transfers';
+import { formatarDataBr } from '../../career/brasileirao';
+import {
+  formatarDataNascimentoBr,
+  gerarDataNascimento,
+} from '../../utils/playerNameGenerator';
 import { useGameStore } from '../../store/useGameStore';
 import { CmCareerShell } from '../cm/CmCareerShell';
 import { CmBtn, CmPanel } from '../cm/CmShell';
@@ -32,12 +39,14 @@ export function PlayerProfileScreen() {
   const mundo = useGameStore((s) => s.mundoClube);
   const clubeRealId = useGameStore((s) => s.clubeRealId);
   const modoSub23 = useGameStore((s) => s.modoSub23);
+  const dataAtualISO = useGameStore((s) => s.brasileirao?.dataAtualISO ?? '2026-04-12');
   const voltarPerfil = useGameStore((s) => s.fecharPerfilJogador);
   const perfilRetornoTela = useGameStore((s) => s.perfilRetornoTela);
   const iniciarCompra = useGameStore((s) => s.iniciarNegociacaoCompra);
   const iniciarVenda = useGameStore((s) => s.iniciarNegociacaoVenda);
   const irPara = useGameStore((s) => s.irPara);
   const abrirElenco = useGameStore((s) => s.abrirElencoClube);
+  const atualizarVulgo = useGameStore((s) => s.atualizarVulgoJogador);
 
   const resolvido = useMemo(
     () =>
@@ -55,6 +64,8 @@ export function PlayerProfileScreen() {
   );
 
   const [modalVisao, setModalVisao] = useState(false);
+  const [editandoVulgo, setEditandoVulgo] = useState(false);
+  const [vulgoDraft, setVulgoDraft] = useState('');
   const jogador = resolvido?.jogador ?? null;
   const origem = resolvido?.origem;
   const vistaJovem = origem === 'sub23' || origem === 'sub20';
@@ -94,6 +105,27 @@ export function PlayerProfileScreen() {
   const visao = visaoGeralAtributos(jogador);
   const refVisao = visaoGeralReferencia(jogador);
   const clubeJogador = timesReais.find((t) => t.id === jogador.time_id);
+  const nomeCivil = nomeCompletoJogador(jogador);
+  const nativasStr = stringPosicoesNativas(jogador);
+  const dataNasc =
+    jogador.data_nascimento && /^\d{4}-\d{2}-\d{2}$/.test(jogador.data_nascimento)
+      ? jogador.data_nascimento
+      : gerarDataNascimento({
+          idade: jogador.idade,
+          dataRefISO: dataAtualISO,
+          seed: jogador.id,
+        });
+
+  const abrirEditarVulgo = () => {
+    setVulgoDraft(jogador.nome);
+    setEditandoVulgo(true);
+  };
+
+  const salvarVulgo = () => {
+    if (atualizarVulgo(jogador.id, vulgoDraft)) {
+      setEditandoVulgo(false);
+    }
+  };
 
   return (
     <CmCareerShell
@@ -131,6 +163,56 @@ export function PlayerProfileScreen() {
         </>
       }
     >
+      <CmPanel className="mb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-zinc-500">Nome completo</p>
+            <p className="mt-1 text-base font-medium text-zinc-100">{nomeCivil}</p>
+            <p className="mt-2 text-sm text-zinc-400">
+              Idade: <strong className="text-zinc-200">{jogador.idade} anos</strong>
+              <span className="text-zinc-600"> · </span>
+              Aniversário:{' '}
+              <strong className="text-zinc-200">{formatarDataNascimentoBr(dataNasc)}</strong>
+              <span className="mt-0.5 block text-xs text-zinc-500">
+                Envelhece no aniversário (hoje no calendário: {formatarDataBr(dataAtualISO)})
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-zinc-400">
+              Posições nativas:{' '}
+              <strong className="text-emerald-300">{nativasStr}</strong>
+              <span className="mt-0.5 block text-xs text-zinc-500">
+                Sem perda de OVR nestas posições
+              </span>
+            </p>
+            <p className="mt-2 text-sm text-zinc-400">
+              Vulgo (listas/elenco): <strong className="text-zinc-200">{jogador.nome}</strong>
+            </p>
+          </div>
+          <CmBtn variant="ghost" onClick={abrirEditarVulgo}>
+            Editar vulgo
+          </CmBtn>
+        </div>
+        {editandoVulgo && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-3">
+            <input
+              type="text"
+              value={vulgoDraft}
+              onChange={(e) => setVulgoDraft(e.target.value)}
+              maxLength={48}
+              className="min-w-[12rem] flex-1 rounded border border-zinc-600 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+              aria-label="Vulgo"
+              autoFocus
+            />
+            <CmBtn variant="primary" onClick={salvarVulgo}>
+              Salvar
+            </CmBtn>
+            <CmBtn variant="ghost" onClick={() => setEditandoVulgo(false)}>
+              Cancelar
+            </CmBtn>
+          </div>
+        )}
+      </CmPanel>
+
       {clubeJogador && (
         <CmPanel className="mb-4">
           <p className="text-xs text-zinc-500">Clube</p>

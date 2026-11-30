@@ -34,6 +34,7 @@ import {
 } from './youthAcademy';
 import type { Jogador, Time } from '../types/schema';
 import type { EstadoLesao, GravidadeLesao } from '../types/schema';
+import { aplicarAniversariosDoDia } from '../utils/playerNameGenerator';
 import {
   aplicarAltaMedica,
   criarLesaoComReabilitacao,
@@ -833,6 +834,14 @@ export function tickMundoPorDia(params: TickDiaMundoParams): {
   const rnd = criarRng(rndSeed(params.dataISO, params.clubeId));
   let mundo = params.mundo;
   let jogadores = recuperarLesoesUmDia(params.jogadores, mundo).map(garantirGeneticaJogador);
+  // Envelhecimento no aniversário (não na virada de temporada).
+  const aniversarios = aplicarAniversariosDoDia(jogadores, params.dataISO);
+  jogadores = aniversarios.lista;
+  const sub20Aged = aplicarAniversariosDoDia(mundo.base.elencoSub20 ?? [], params.dataISO);
+  mundo = {
+    ...mundo,
+    base: { ...mundo.base, elencoSub20: sub20Aged.lista },
+  };
   const nivelPrep = nivelStaff(mundo, 'PREPARADOR_FISICO');
   const nivelFisiologista = nivelStaff(mundo, 'FISIOLOGISTA');
   const regimeId = mundo.programacaoTreino?.regime_id;
@@ -853,6 +862,14 @@ export function tickMundoPorDia(params: TickDiaMundoParams): {
     treinoComBolaDia1,
   });
   const noticias: NoticiaCarreira[] = [];
+  for (const a of aniversarios.aniversariantes) {
+    noticias.push({
+      id: `niver_${a.id}_${params.dataISO}`,
+      data: `${params.dataISO}T08:00:00.000Z`,
+      titulo: `Aniversário · ${a.nome}`,
+      texto: `${a.nome} completa ${a.idade} anos hoje.`,
+    });
+  }
 
   const alertaFisio = gerarAlertaFisiologistaElenco({
     jogadores,
@@ -1071,15 +1088,12 @@ export function tickMundoPosRodada(params: TickRodadaMundoParams): {
       empateUser: params.empateUser,
       participacoes: mundo.participacoesTemporada,
     });
-    jogadores = jogadores.map((j) => ({ ...j, idade: j.idade + 1 }));
-    // Sub-20 também envelhece
-    const sub20 = (mundo.base.elencoSub20 ?? []).map((j) => ({ ...j, idade: j.idade + 1 }));
+    // Idades sobem no aniversário (tick diário), não em bloco na virada.
     mundo = {
       ...mundo,
       participacoesTemporada: {},
       base: {
         ...mundo.base,
-        elencoSub20: sub20,
         promocoesTemporada: 0,
       },
     };
@@ -1088,7 +1102,7 @@ export function tickMundoPosRodada(params: TickRodadaMundoParams): {
       data: new Date().toISOString(),
       titulo: 'Virada de temporada',
       texto:
-        'Overall do elenco reavaliado (progressão lenta por temporada: até ±4 entre 23–33 anos, até ±8 nos extremos). Idades atualizadas. Nova safra da base disponível.',
+        'Overall do elenco reavaliado (progressão lenta por temporada: até ±4 entre 23–33 anos, até ±8 nos extremos). Nova safra da base disponível.',
     });
   }
 

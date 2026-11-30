@@ -183,8 +183,13 @@ export interface AtributosJogador {
 export interface Jogador {
   id: number;
   time_id: string;
+  /** Vulgo — nome de referência em listas, elenco e partida. */
   nome: string;
+  /** Nome civil completo (primeiro + sobrenomes). Só no perfil de atributos. */
+  nome_completo?: string;
   idade: number;
+  /** ISO YYYY-MM-DD — envelhece no aniversário. */
+  data_nascimento?: string;
   posicao: Posicao;
   /** Posições secundárias declaradas — pena de afinidade limitada a −2%. */
   posicoes_secundarias?: Posicao[];
