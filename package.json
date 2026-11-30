@@ -28,6 +28,7 @@
     "smoke:elenco-campo": "node scripts/smoke-lineup-elenco-campo.mjs",
     "smoke:assistente-grade": "npx --yes tsx scripts/smoke-assistente-keep-grade.mjs",
     "smoke:assistente-env": "node scripts/smoke-assistente-env.mjs",
+    "smoke:assistente-local-key": "node scripts/smoke-assistente-local-key.mjs",
     "smoke:elenco-sort": "npx --yes tsx scripts/smoke-elenco-sort.mjs",
     "smoke:fora-lista": "npx --yes tsx scripts/smoke-fora-da-lista-8.mjs",
     "smoke:noticias-encerramento": "npx --yes tsx scripts/smoke-noticias-encerramento.mjs",

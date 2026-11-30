@@ -7,6 +7,7 @@ import {
 } from '../../assistente/assistenteApi';
 import {
   limparGeminiLocalKey,
+  pareceChaveApi,
   salvarGeminiLocalKey,
   temGeminiLocalKey,
 } from '../../assistente/geminiLocalKey';
@@ -16,6 +17,9 @@ const SUGESTOES = [
   'Como funciona a energia?',
   'O que são os alertas do fisiologista?',
 ];
+
+const MSG_COLE_NO_CAMPO =
+  'Cole a chave Gemini no campo acima e clique Guardar. Nunca cole a chave na pergunta do chat.';
 
 type Bolha = { id: string; role: 'user' | 'model' | 'sistema'; text: string };
 
@@ -38,16 +42,14 @@ export function AssistenteAjuda() {
   const [chaveMsg, setChaveMsg] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const chaveInputRef = useRef<HTMLInputElement>(null);
 
   const refrescarStatus = async () => {
     const s = await checarAssistente();
     setDisponivel(s.configured);
     setFonte(s.source ?? (s.configured && temGeminiLocalKey() ? 'local' : null));
     if (!s.configured) {
-      setAvisoConfig(
-        s.message ||
-          'Assistente indisponível. Cole a chave Gemini abaixo ou configure GEMINI_API_KEY no servidor.',
-      );
+      setAvisoConfig(s.message || MSG_COLE_NO_CAMPO);
     } else {
       setAvisoConfig(null);
     }
@@ -60,10 +62,7 @@ export function AssistenteAjuda() {
       setDisponivel(s.configured);
       setFonte(s.source ?? null);
       if (!s.configured) {
-        setAvisoConfig(
-          s.message ||
-            'Assistente indisponível. Cole a chave Gemini abaixo ou configure GEMINI_API_KEY no servidor.',
-        );
+        setAvisoConfig(s.message || MSG_COLE_NO_CAMPO);
       }
     });
     return () => {
@@ -74,8 +73,14 @@ export function AssistenteAjuda() {
   useEffect(() => {
     if (!aberto) return;
     listaRef.current?.scrollTo({ top: listaRef.current.scrollHeight, behavior: 'smooth' });
-    window.setTimeout(() => inputRef.current?.focus(), 50);
-  }, [aberto, bolhas, enviando]);
+    window.setTimeout(() => {
+      if (disponivel === false && !temGeminiLocalKey()) {
+        chaveInputRef.current?.focus();
+      } else {
+        inputRef.current?.focus();
+      }
+    }, 50);
+  }, [aberto, bolhas, enviando, disponivel]);
 
   const historicoParaApi = (): AssistenteMsg[] =>
     bolhas
@@ -84,7 +89,7 @@ export function AssistenteAjuda() {
 
   const guardarChave = async () => {
     if (!salvarGeminiLocalKey(chaveDraft)) {
-      setChaveMsg('Cole uma chave válida (aistudio.google.com).');
+      setChaveMsg('Cole uma chave válida (aistudio.google.com → Get API key).');
       return;
     }
     setChaveDraft('');
@@ -104,6 +109,23 @@ export function AssistenteAjuda() {
   const enviar = async (mensagem: string) => {
     const msg = mensagem.trim();
     if (!msg || enviando) return;
+
+    if (pareceChaveApi(msg)) {
+      setChaveDraft(msg);
+      setTexto('');
+      setChaveMsg('Isso parece uma chave — use Guardar no campo acima (não envie no chat).');
+      setBolhas((prev) => [
+        ...prev,
+        {
+          id: `s-${Date.now()}`,
+          role: 'sistema',
+          text: MSG_COLE_NO_CAMPO,
+        },
+      ]);
+      window.setTimeout(() => chaveInputRef.current?.focus(), 50);
+      return;
+    }
+
     if (disponivel === false) {
       setBolhas((prev) => [
         ...prev,
@@ -111,9 +133,7 @@ export function AssistenteAjuda() {
         {
           id: `s-${Date.now()}`,
           role: 'sistema',
-          text:
-            avisoConfig ||
-            'Assistente indisponível. Cole a chave Gemini no painel (nunca na pergunta) ou defina GEMINI_API_KEY no servidor.',
+          text: avisoConfig || MSG_COLE_NO_CAMPO,
         },
       ]);
       setTexto('');
@@ -143,14 +163,12 @@ export function AssistenteAjuda() {
         {
           id: `e-${Date.now()}`,
           role: 'sistema',
-          text: res.error || 'Assistente indisponível.',
+          text: res.error || MSG_COLE_NO_CAMPO,
         },
       ]);
     }
     setEnviando(false);
   };
-
-  const mostrarPainelChave = disponivel === false || fonte === 'local' || temGeminiLocalKey();
 
   return (
     <>
@@ -192,10 +210,8 @@ export function AssistenteAjuda() {
 
           {disponivel === false && (
             <p className="assistente-painel__aviso" role="status">
-              {avisoConfig?.trim() ||
-                'Assistente indisponível: cole a chave abaixo ou defina GEMINI_API_KEY no servidor.'}{' '}
-              Obtenha em <span className="whitespace-nowrap">aistudio.google.com</span> — nunca na
-              pergunta do chat. Ver <code>docs/ASSISTENTE-GEMINI.md</code>.
+              {avisoConfig?.trim() || MSG_COLE_NO_CAMPO} Chave em{' '}
+              <span className="whitespace-nowrap">aistudio.google.com</span>.
             </p>
           )}
 
@@ -205,43 +221,47 @@ export function AssistenteAjuda() {
             </p>
           )}
 
-          {mostrarPainelChave && (
-            <form
-              className="assistente-painel__chave"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void guardarChave();
-              }}
-            >
-              <label htmlFor="assistente-gemini-key" className="assistente-painel__chave-label">
-                Chave Gemini (só neste navegador)
-              </label>
-              <div className="assistente-painel__chave-row">
-                <input
-                  id="assistente-gemini-key"
-                  type="password"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={chaveDraft}
-                  placeholder={temGeminiLocalKey() ? '•••••••• (já guardada)' : 'Cole a chave aqui'}
-                  onChange={(e) => setChaveDraft(e.target.value)}
-                />
-                <button type="submit" disabled={!chaveDraft.trim()}>
-                  Guardar
+          {/* Sempre visível: GitHub Pages / estático precisa deste campo; não depende do status. */}
+          <form
+            className="assistente-painel__chave"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void guardarChave();
+            }}
+          >
+            <label htmlFor="assistente-gemini-key" className="assistente-painel__chave-label">
+              Chave Gemini (só neste navegador)
+            </label>
+            <div className="assistente-painel__chave-row">
+              <input
+                ref={chaveInputRef}
+                id="assistente-gemini-key"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={chaveDraft}
+                placeholder={temGeminiLocalKey() ? '•••••••• (já guardada)' : 'Cole a chave aqui'}
+                onChange={(e) => setChaveDraft(e.target.value)}
+              />
+              <button type="submit" disabled={!chaveDraft.trim()}>
+                Guardar
+              </button>
+              {temGeminiLocalKey() && (
+                <button
+                  type="button"
+                  className="assistente-painel__chave-limpar"
+                  onClick={() => void removerChave()}
+                >
+                  Remover
                 </button>
-                {temGeminiLocalKey() && (
-                  <button type="button" className="assistente-painel__chave-limpar" onClick={() => void removerChave()}>
-                    Remover
-                  </button>
-                )}
-              </div>
-              {chaveMsg && (
-                <p className="assistente-painel__chave-msg" role="status">
-                  {chaveMsg}
-                </p>
               )}
-            </form>
-          )}
+            </div>
+            {chaveMsg && (
+              <p className="assistente-painel__chave-msg" role="status">
+                {chaveMsg}
+              </p>
+            )}
+          </form>
 
           <div className="assistente-painel__mensagens" ref={listaRef}>
             {bolhas.map((b) => (
@@ -287,7 +307,7 @@ export function AssistenteAjuda() {
               rows={2}
               value={texto}
               disabled={enviando}
-              placeholder="Ex.: o que é energia no elenco?"
+              placeholder="Ex.: o que é energia no elenco? (nunca cole a chave aqui)"
               onChange={(e) => setTexto(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
