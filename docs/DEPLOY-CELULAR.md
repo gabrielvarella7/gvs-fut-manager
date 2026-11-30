@@ -28,11 +28,14 @@ git push -u origin main
 ## 2. Uma vez: ligar a Vercel
 
 1. Vercel → **Add New** → **Project**
-2. Importe o repo `gvs-manager`
+2. Importe o repo `gvs-fut-manager` (ou o nome do seu fork)
 3. Deixe **Build**: `npm run build`, **Output**: `dist` (a Vercel detecta Vite)
-4. **Deploy**
+4. **Settings → Environment Variables** → adicione `GEMINI_API_KEY` (só no dashboard; nunca no chat) — ver `ASSISTENTE-GEMINI.md`
+5. **Deploy**
 
-Guarde a URL, por exemplo: `https://gvs-manager.vercel.app`
+Guarde a URL, por exemplo: `https://gvs-fut-manager.vercel.app`
+
+Se o jogo continuar no **GitHub Pages**, defina a variable de Actions `VITE_ASSISTENTE_API_URL` = `https://SEU-PROJETO.vercel.app/api/assistente` (detalhes em `ASSISTENTE-GEMINI.md`).
 
 No celular: abra essa URL → menu do navegador → **Adicionar à tela inicial** (atalho tipo app).
 

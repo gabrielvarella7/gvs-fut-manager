@@ -4,7 +4,7 @@
  */
 import { montarSystemInstruction } from './conhecimento.mjs';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const MAX_MESSAGE_CHARS = 1200;
 const MAX_HISTORY = 8;
 

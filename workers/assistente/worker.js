@@ -6,8 +6,10 @@
  *   npx wrangler secret put GEMINI_API_KEY
  *   npx wrangler deploy
  *
- * No build do Pages (ou Vercel só estático), defina:
- *   VITE_ASSISTENTE_API_URL=https://mestre-mou-assistente.<sua-conta>.workers.dev
+ * Preferência: Vercel (`api/assistente.js` + GEMINI_API_KEY).
+ * No build do Pages, defina a variable VITE_ASSISTENTE_API_URL, ex.:
+ *   https://SEU-PROJETO.vercel.app/api/assistente
+ *   ou https://mestre-mou-assistente.<sua-conta>.workers.dev
  */
 import { handleAssistenteRequest } from '../../server/assistente/geminiAssistente.mjs';
 

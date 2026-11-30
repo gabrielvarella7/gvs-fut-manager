@@ -27,6 +27,9 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # Proxy serverless (Vercel/Worker). Variable do repositório — não é segredo.
+          # Ex.: https://gvs-fut-manager.vercel.app/api/assistente
+          VITE_ASSISTENTE_API_URL: ${{ vars.VITE_ASSISTENTE_API_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

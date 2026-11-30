@@ -205,6 +205,15 @@
   gap: 0.35rem;
 }
 
+.assistente-painel__chave > summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.assistente-painel__chave > summary::-webkit-details-marker {
+  display: none;
+}
+
 .assistente-painel__chave-label {
   font-size: 0.65rem;
   color: #9db5c9;
