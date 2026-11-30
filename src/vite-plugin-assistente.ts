@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Plugin } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 // Knowledge + Gemini proxy (server-only). Runtime ESM; types via ambient module.
 import { handleAssistenteRequest } from '../server/assistente/geminiAssistente.mjs';
 
@@ -33,13 +33,31 @@ function pathOf(url: string | undefined): string {
 }
 
 /**
- * Em `npm run dev`, expõe GET/POST /api/assistente lendo GEMINI_API_KEY do ambiente.
+ * Vite só injeta vars `VITE_*` em process.env por padrão.
+ * Sem isto, GEMINI_API_KEY no `.env` nunca chega ao middleware /api/assistente.
+ */
+function ensureServerGeminiEnv(root: string, mode: string): void {
+  const env = loadEnv(mode, root, '');
+  if (env.GEMINI_API_KEY?.trim() && !process.env.GEMINI_API_KEY?.trim()) {
+    process.env.GEMINI_API_KEY = env.GEMINI_API_KEY.trim();
+  }
+  if (env.GEMINI_MODEL?.trim() && !process.env.GEMINI_MODEL?.trim()) {
+    process.env.GEMINI_MODEL = env.GEMINI_MODEL.trim();
+  }
+}
+
+/**
+ * Em `npm run dev`, expõe GET/POST /api/assistente lendo GEMINI_API_KEY do ambiente / `.env`.
  */
 export function vitePluginAssistente(): Plugin {
   return {
     name: 'gvs-assistente-gemini',
     apply: 'serve',
+    configResolved(config) {
+      ensureServerGeminiEnv(config.root, config.mode);
+    },
     configureServer(server) {
+      ensureServerGeminiEnv(server.config.root, server.config.mode);
       server.middlewares.use(async (req, res, next) => {
         const path = pathOf(req.url);
         if (path !== '/api/assistente') {

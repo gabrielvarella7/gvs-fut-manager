@@ -2,7 +2,7 @@
 
 Chat in-game (botão **?** flutuante após o splash) para perguntas sobre regras e UI: energia, Prevenção Muscular, alertas médicos, base, etc.
 
-A chave **nunca** vai no Vite/`VITE_*` nem no bundle do navegador. Só no servidor/proxy.
+A chave **nunca** vai em `VITE_*`, no bundle de build, no chat do jogo, nem em issues/PRs.
 
 ## 1. Obter a chave Gemini
 
@@ -10,28 +10,35 @@ A chave **nunca** vai no Vite/`VITE_*` nem no bundle do navegador. Só no servid
 2. Entre com a conta Google.
 3. Clique em **Get API key** / **Obter chave de API**.
 4. Crie ou escolha um projeto e copie a chave.
-5. **Não cole a chave no chat do jogo** nem em issues/PRs.
 
 ## 2. Onde colar a chave
 
-### Desenvolvimento local (recomendado para testar)
+### A) No jogo (mais simples — GitHub Pages / celular)
 
-No PowerShell, na pasta do projeto (a chave fica só na sessão do terminal):
+1. Abra o assistente (**?**).
+2. No campo **Chave Gemini (só neste navegador)**, cole a chave e clique **Guardar**.
+3. A chave fica em `localStorage` deste aparelho/navegador — não sobe para o repositório.
+
+Use **Remover** se quiser apagar a chave local.
+
+### B) Desenvolvimento local (proxy Vite)
+
+Copie `env.example` para `.env` na raiz (`.env` já está no `.gitignore`):
+
+```
+GEMINI_API_KEY=sua-chave-aqui
+```
+
+Depois `npm run dev`. O plugin Vite carrega `GEMINI_API_KEY` do `.env` para o middleware `GET/POST /api/assistente` (Vite sozinho **não** coloca vars sem prefixo `VITE_` em `process.env`).
+
+Alternativa só na sessão do PowerShell:
 
 ```powershell
 $env:GEMINI_API_KEY = "sua-chave-aqui"
 npm run dev
 ```
 
-Ou copie `env.example` para `.env` na raiz (`.env` já está no `.gitignore`):
-
-```
-GEMINI_API_KEY=sua-chave-aqui
-```
-
-Depois `npm run dev`. O Vite expõe `GET/POST /api/assistente` sem publicar a chave.
-
-### Vercel (jogo + API no mesmo deploy)
+### C) Vercel (jogo + API no mesmo deploy)
 
 O projeto já tem `vercel.json` e `api/assistente.js`.
 
@@ -39,13 +46,13 @@ O projeto já tem `vercel.json` e `api/assistente.js`.
 2. Nome: `GEMINI_API_KEY` · Valor: a chave · Environments: Production (e Preview se quiser).
 3. Redeploy.
 
-O cliente chama `/api/assistente` no mesmo domínio.
+O cliente chama `/api/assistente` no mesmo domínio (sem precisar colar chave no browser).
 
-### GitHub Pages (site estático)
+### D) GitHub Pages + proxy (opcional)
 
-Pages **não** guarda segredos. Opções:
+Pages **não** guarda segredos de servidor. Sem chave local (A), use um proxy:
 
-**A) Cloudflare Worker (proxy fino)** — pasta `workers/assistente/`:
+**Cloudflare Worker** — pasta `workers/assistente/`:
 
 ```bash
 cd workers/assistente
@@ -61,15 +68,17 @@ VITE_ASSISTENTE_API_URL: https://mestre-mou-assistente.<sua-conta>.workers.dev
 
 (ou o URL que o `wrangler deploy` mostrar.)
 
-**B) Usar o deploy Vercel** como URL principal do jogo (já documentado em `DEPLOY-CELULAR.md`) e guardar `GEMINI_API_KEY` lá.
+**Ou** use o deploy Vercel como URL principal do jogo (ver `DEPLOY-CELULAR.md`) com `GEMINI_API_KEY` lá.
 
 ### Cursor Cloud Agents / publish-app
 
 Se publicar um proxy com Cursor, declare o segredo `GEMINI_API_KEY` (não use prefixo `VITE_`). Cole o valor em **Dashboard → Secrets**, nunca no chat.
 
-## 3. UX sem chave
+## 3. Prioridade
 
-O botão de ajuda continua visível. Ao abrir ou perguntar, aparece **Assistente indisponível** com orientação de configuração — o jogo não quebra.
+1. Proxy com `GEMINI_API_KEY` no servidor (`npm run dev` / Vercel / Worker) — se `GET /api/assistente` reportar `configured: true`.
+2. Senão, chave guardada no painel (`localStorage`).
+3. Senão, “Assistente indisponível” + campo para colar a chave.
 
 ## 4. O que o assistente responde
 
@@ -80,3 +89,4 @@ Só regras/mecânicas/UI do Mestre Mou, em português (BR). Recusa assuntos fora
 - Componente: `src/ui/components/AssistenteAjuda.tsx`
 - Montado em `src/ui/screens/GameRouter.tsx` (após o splash de boas-vindas)
 - Cliente API: `src/assistente/assistenteApi.ts`
+- Chave local: `src/assistente/geminiLocalKey.ts` (storage key `gvs_gemini_api_key`)

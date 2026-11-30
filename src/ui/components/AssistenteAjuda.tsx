@@ -5,6 +5,11 @@ import {
   perguntarAssistente,
   type AssistenteMsg,
 } from '../../assistente/assistenteApi';
+import {
+  limparGeminiLocalKey,
+  salvarGeminiLocalKey,
+  temGeminiLocalKey,
+} from '../../assistente/geminiLocalKey';
 
 const SUGESTOES = [
   'O que faz a Prevenção Muscular?',
@@ -27,19 +32,37 @@ export function AssistenteAjuda() {
     },
   ]);
   const [disponivel, setDisponivel] = useState<boolean | null>(null);
+  const [fonte, setFonte] = useState<'proxy' | 'local' | null>(null);
   const [avisoConfig, setAvisoConfig] = useState<string | null>(null);
+  const [chaveDraft, setChaveDraft] = useState('');
+  const [chaveMsg, setChaveMsg] = useState<string | null>(null);
   const listaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const refrescarStatus = async () => {
+    const s = await checarAssistente();
+    setDisponivel(s.configured);
+    setFonte(s.source ?? (s.configured && temGeminiLocalKey() ? 'local' : null));
+    if (!s.configured) {
+      setAvisoConfig(
+        s.message ||
+          'Assistente indisponível. Cole a chave Gemini abaixo ou configure GEMINI_API_KEY no servidor.',
+      );
+    } else {
+      setAvisoConfig(null);
+    }
+  };
 
   useEffect(() => {
     let cancel = false;
     checarAssistente().then((s) => {
       if (cancel) return;
       setDisponivel(s.configured);
+      setFonte(s.source ?? null);
       if (!s.configured) {
         setAvisoConfig(
           s.message ||
-            'Assistente indisponível. Configure GEMINI_API_KEY no servidor — veja docs/ASSISTENTE-GEMINI.md.',
+            'Assistente indisponível. Cole a chave Gemini abaixo ou configure GEMINI_API_KEY no servidor.',
         );
       }
     });
@@ -59,6 +82,25 @@ export function AssistenteAjuda() {
       .filter((b) => b.role === 'user' || b.role === 'model')
       .map((b) => ({ role: b.role as 'user' | 'model', text: b.text }));
 
+  const guardarChave = async () => {
+    if (!salvarGeminiLocalKey(chaveDraft)) {
+      setChaveMsg('Cole uma chave válida (aistudio.google.com).');
+      return;
+    }
+    setChaveDraft('');
+    setChaveMsg('Chave guardada só neste navegador.');
+    await refrescarStatus();
+    window.setTimeout(() => setChaveMsg(null), 4000);
+  };
+
+  const removerChave = async () => {
+    limparGeminiLocalKey();
+    setChaveDraft('');
+    setChaveMsg('Chave local removida.');
+    await refrescarStatus();
+    window.setTimeout(() => setChaveMsg(null), 4000);
+  };
+
   const enviar = async (mensagem: string) => {
     const msg = mensagem.trim();
     if (!msg || enviando) return;
@@ -71,7 +113,7 @@ export function AssistenteAjuda() {
           role: 'sistema',
           text:
             avisoConfig ||
-            'Assistente indisponível. Defina GEMINI_API_KEY no ambiente do proxy (local/Vercel/Cloudflare).',
+            'Assistente indisponível. Cole a chave Gemini no painel (nunca na pergunta) ou defina GEMINI_API_KEY no servidor.',
         },
       ]);
       setTexto('');
@@ -107,6 +149,8 @@ export function AssistenteAjuda() {
     }
     setEnviando(false);
   };
+
+  const mostrarPainelChave = disponivel === false || fonte === 'local' || temGeminiLocalKey();
 
   return (
     <>
@@ -149,11 +193,54 @@ export function AssistenteAjuda() {
           {disponivel === false && (
             <p className="assistente-painel__aviso" role="status">
               {avisoConfig?.trim() ||
-                'Assistente indisponível: defina GEMINI_API_KEY no servidor.'}{' '}
-              Chave em <span className="whitespace-nowrap">aistudio.google.com</span> → variável{' '}
-              <code>GEMINI_API_KEY</code> (nunca no chat). Ver{' '}
-              <code>docs/ASSISTENTE-GEMINI.md</code>.
+                'Assistente indisponível: cole a chave abaixo ou defina GEMINI_API_KEY no servidor.'}{' '}
+              Obtenha em <span className="whitespace-nowrap">aistudio.google.com</span> — nunca na
+              pergunta do chat. Ver <code>docs/ASSISTENTE-GEMINI.md</code>.
             </p>
+          )}
+
+          {disponivel && fonte === 'local' && (
+            <p className="assistente-painel__ok" role="status">
+              Usando chave Gemini guardada só neste navegador.
+            </p>
+          )}
+
+          {mostrarPainelChave && (
+            <form
+              className="assistente-painel__chave"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void guardarChave();
+              }}
+            >
+              <label htmlFor="assistente-gemini-key" className="assistente-painel__chave-label">
+                Chave Gemini (só neste navegador)
+              </label>
+              <div className="assistente-painel__chave-row">
+                <input
+                  id="assistente-gemini-key"
+                  type="password"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={chaveDraft}
+                  placeholder={temGeminiLocalKey() ? '•••••••• (já guardada)' : 'Cole a chave aqui'}
+                  onChange={(e) => setChaveDraft(e.target.value)}
+                />
+                <button type="submit" disabled={!chaveDraft.trim()}>
+                  Guardar
+                </button>
+                {temGeminiLocalKey() && (
+                  <button type="button" className="assistente-painel__chave-limpar" onClick={() => void removerChave()}>
+                    Remover
+                  </button>
+                )}
+              </div>
+              {chaveMsg && (
+                <p className="assistente-painel__chave-msg" role="status">
+                  {chaveMsg}
+                </p>
+              )}
+            </form>
           )}
 
           <div className="assistente-painel__mensagens" ref={listaRef}>
