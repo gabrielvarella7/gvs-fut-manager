@@ -484,7 +484,10 @@ export function gerarSafraAnual(params: {
   sub20 = [...sub20, ...novos];
 
   const resumo = novos
-    .map((j) => `${j.nome} (${j.posicao}, ${rotuloTierBase(j.tier)}, OVR ${j.overall})`)
+    .map(
+      (j) =>
+        `${marcarJogador(j.id, j.nome)} (${j.posicao}, ${rotuloTierBase(j.tier)}, OVR ${j.overall})`,
+    )
     .join('; ');
   noticias.push(
     noticiaBase(
