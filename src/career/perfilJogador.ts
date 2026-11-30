@@ -24,6 +24,22 @@ export function rotuloPosicao(pos: Posicao): string {
   return POS_LABEL[pos];
 }
 
+/** String de posições nativas sem perda de OVR — ex.: "MC, ST, ME, MD". */
+export function stringPosicoesNativas(j: Jogador): string {
+  const nativas =
+    j.afinidade_matriz?.posicoesNativas?.filter(Boolean) ??
+    listagemPosicoesAfinidade(j)
+      .filter((p) => p.faixa === 'nativa')
+      .map((p) => p.posicao);
+  if (nativas.length === 0) return j.posicao;
+  return nativas.join(', ');
+}
+
+/** Nome civil no perfil; cai para vulgo se ainda não houver completo. */
+export function nomeCompletoJogador(j: Jogador): string {
+  return (j.nome_completo && j.nome_completo.trim()) || j.nome;
+}
+
 export function rotuloStatus(s: Jogador['status_escalacao']): string {
   return STATUS_LABEL[s];
 }

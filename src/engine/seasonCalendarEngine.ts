@@ -219,9 +219,9 @@ export async function verificarEIniciarNovaTemporada(dataAtualISO: string): Prom
       const times = await db.times.toArray();
       const jogadores = await db.jogadores.toArray();
 
+      // Idade sobe no aniversário (dayAdvanceEngine); aqui só reseta energia.
       const jogadoresNovaTemporada = jogadores.map((j) => ({
         ...j,
-        idade: j.idade + 1,
         energia: 100,
       }));
       await db.jogadores.bulkPut(jogadoresNovaTemporada);
