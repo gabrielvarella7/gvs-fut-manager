@@ -47,7 +47,6 @@ export function FictionalTeamPickScreen() {
               className="w-full rounded border border-zinc-700 bg-zinc-800/80 p-3 text-left hover:border-emerald-600"
             >
               <p className="font-semibold text-emerald-100">{t.nome}</p>
-              <p className="mt-1 text-xs text-zinc-400">Força elenco: {t.forca}</p>
             </button>
           </li>
         ))}

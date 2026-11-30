@@ -120,6 +120,7 @@ import {
   investimentoBaseMensal,
   normalizarEstadoMundoClube,
   noticiasClimaTorcedor,
+  obterAuxiliarTecnico,
   aplicarLesoesEmCampo,
   tickMundoPorDia,
   tickMundoPosRodada,
@@ -188,6 +189,8 @@ interface GameStore extends EstadoCarreira {
   partidaJogoId: number | null;
   avisoSalvo: string | null;
   jogadorPerfilId: number | null;
+  /** Staff cujo perfil de atributos está aberto. */
+  staffPerfilId: string | null;
   /** Tela para voltar ao fechar o perfil (elenco, transferências, etc.). */
   perfilRetornoTela: TelaJogo;
   /** Clube cujo elenco está sendo visitado (tabela / calendário / mercado). */
@@ -223,6 +226,8 @@ interface GameStore extends EstadoCarreira {
   sairParaMenu: () => void;
   abrirPerfilJogador: (id: number) => void;
   fecharPerfilJogador: () => void;
+  abrirPerfilStaff: (id: string) => void;
+  fecharPerfilStaff: () => void;
   abrirElencoClube: (clubeId: string) => void;
   fecharElencoClube: () => void;
   registrarResultadoPartida: (jogoId: number, result: MatchSimResult) => void;
@@ -327,6 +332,7 @@ const estadoInicial = (): EstadoCarreira & {
   partidaJogoId: number | null;
   avisoSalvo: string | null;
   jogadorPerfilId: number | null;
+  staffPerfilId: string | null;
   perfilRetornoTela: TelaJogo;
   elencoVisitadoClubeId: string | null;
   elencoVisitadoRetornoTela: TelaJogo;
@@ -343,6 +349,7 @@ const estadoInicial = (): EstadoCarreira & {
   partidaJogoEmCurso: null,
   avisoSalvo: null,
   jogadorPerfilId: null,
+  staffPerfilId: null,
   perfilRetornoTela: 'elenco',
   elencoVisitadoClubeId: null,
   elencoVisitadoRetornoTela: 'classificacao',
@@ -515,7 +522,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     ) {
       set({
         tela: 'escritorio',
-        avisoSalvo: 'No Sub-23 a disputa é 100% pela IA — só é possível visualizar.',
+        avisoSalvo: (() => {
+          const aux = obterAuxiliarTecnico(s0.mundoClube);
+          return aux
+            ? `O Sub-23 é controlado pelo auxiliar técnico ${aux.nome} — só é possível visualizar e promover.`
+            : 'O Sub-23 é controlado pelo auxiliar técnico — só é possível visualizar e promover.';
+        })(),
       });
       return;
     }
@@ -540,6 +552,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         tela === 'transferencias' ||
         tela === 'financas' ||
         tela === 'staff' ||
+        tela === 'perfil_staff' ||
         tela === 'base' ||
         tela === 'treinos' ||
         tela === 'calendario' ||
@@ -628,6 +641,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       tela,
       partidaJogoEmCurso: null,
       jogadorPerfilId: tela === 'perfil_jogador' ? get().jogadorPerfilId : null,
+      staffPerfilId: tela === 'perfil_staff' ? get().staffPerfilId : null,
     });
   },
   iniciarNovoJogo: () => {
@@ -690,7 +704,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
     configTatica,
   }) => {
     if (get().modoSub23) {
-      set({ avisoSalvo: 'Táticas do Sub-23 são controladas pela IA — somente visualização.' });
+      const aux = obterAuxiliarTecnico(get().mundoClube);
+      set({
+        avisoSalvo: aux
+          ? `Táticas do Sub-23 são definidas pelo auxiliar técnico ${aux.nome} — somente visualização.`
+          : 'Táticas do Sub-23 são definidas pelo auxiliar técnico — somente visualização.',
+      });
       return;
     }
     set((s) => {
@@ -830,11 +849,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
       temporadaAno: brasileirao.temporadaAno ?? 2026,
       seed: id.length * 4243 + (brasileirao.temporadaAno ?? 2026) * 17,
     });
+    const auxiliarNome = obterAuxiliarTecnico(mundoClube)?.nome ?? 'do clube';
     const noticiaS23: typeof noticia = {
       id: `n_s23_${Date.now()}`,
       data: new Date().toISOString(),
       titulo: 'Brasileirão Sub23',
-      texto: `O Sub-23 do ${clube.nome} entrou no Brasileirão Sub23 com 22 atletas. A disputa é 100% controlada pela IA — use o modo Sub23 para acompanhar e promover atletas ao profissional.`,
+      texto: `O Sub-23 do ${clube.nome} entrou no Brasileirão Sub23 com 22 atletas. O Sub-23 é controlado pelo auxiliar técnico ${auxiliarNome} — use o modo Sub23 para acompanhar e promover atletas ao profissional.`,
     };
     let financas = inicializarFinancasClube(clube, elencoClube);
     financas = sincronizarFinancasComercial(financas, comercial, 10);
@@ -902,7 +922,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   avancarUmDia: () => {
     const s = get();
     if (s.modoSub23) {
-      set({ avisoSalvo: 'No Sub-23 o calendário avança junto com o profissional (IA).' });
+      set({
+        avisoSalvo:
+          'No Sub-23 o calendário avança junto com o profissional (Auxiliar Técnico).',
+      });
       return;
     }
     if (!s.brasileirao || !s.clubeRealId) return;
@@ -977,7 +1000,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   jogarComAuxiliar: () => {
     const s = get();
     if (s.modoSub23) {
-      set({ avisoSalvo: 'No Sub-23 as partidas são disputadas pela IA.' });
+      const aux = obterAuxiliarTecnico(s.mundoClube);
+      set({
+        avisoSalvo: aux
+          ? `No Sub-23 as partidas são disputadas pelo auxiliar técnico ${aux.nome}.`
+          : 'No Sub-23 as partidas são disputadas pelo auxiliar técnico.',
+      });
       return;
     }
     if (!s.brasileirao || !s.clubeRealId) return;
@@ -1072,7 +1100,10 @@ export const useGameStore = create<GameStore>((set, get) => ({
   avancarAteDiaDeJogo: () => {
     const s = get();
     if (s.modoSub23) {
-      set({ avisoSalvo: 'No Sub-23 o calendário avança junto com o profissional (IA).' });
+      set({
+        avisoSalvo:
+          'No Sub-23 o calendário avança junto com o profissional (Auxiliar Técnico).',
+      });
       return;
     }
     if (!s.brasileirao || !s.clubeRealId) return;
@@ -1487,6 +1518,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
       partidaAtual: null,
       partidaJogoId: null,
       jogadorPerfilId: null,
+      staffPerfilId: null,
       elencoVisitadoClubeId: null,
     }),
   abrirPerfilJogador: (id) =>
@@ -1500,6 +1532,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
       jogadorPerfilId: null,
       tela: s.perfilRetornoTela || 'elenco',
       perfilRetornoTela: 'elenco',
+    })),
+  abrirPerfilStaff: (id) =>
+    set((s) => ({
+      staffPerfilId: id,
+      perfilRetornoTela:
+        s.tela === 'perfil_staff' || s.tela === 'perfil_jogador' ? s.perfilRetornoTela : s.tela,
+      tela: 'perfil_staff',
+    })),
+  fecharPerfilStaff: () =>
+    set((s) => ({
+      staffPerfilId: null,
+      tela: s.perfilRetornoTela || 'staff',
+      perfilRetornoTela: 'staff',
     })),
   abrirElencoClube: (clubeId) =>
     set((s) => {
@@ -2511,7 +2556,12 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
   aplicarTreinoSemana: () => {
     const s = get();
-    if (s.modoSub23) return 'Treinos do Sub-23 são geridos pela IA — somente visualização.';
+    if (s.modoSub23) {
+      const aux = obterAuxiliarTecnico(s.mundoClube);
+      return aux
+        ? `Treinos do Sub-23 são geridos pelo auxiliar técnico ${aux.nome} — somente visualização.`
+        : 'Treinos do Sub-23 são geridos pelo auxiliar técnico — somente visualização.';
+    }
     if (!s.clubeRealId || !s.mundoClube || !s.brasileirao || !s.dbTreinos) {
       return 'Disponível apenas na carreira profissional.';
     }

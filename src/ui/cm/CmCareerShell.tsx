@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
+import { obterAuxiliarTecnico } from '../../career/mundoParalelo';
 import type { TelaJogo } from '../../career/types';
 import { useGameStore } from '../../store/useGameStore';
+import { StaffNameLink } from '../components/StaffNameLink';
 import { CmBtn, CmShell } from './CmShell';
 
 const NAV_PRO: { tela: TelaJogo; label: string }[] = [
@@ -8,6 +10,7 @@ const NAV_PRO: { tela: TelaJogo; label: string }[] = [
   { tela: 'elenco', label: 'Elenco' },
   { tela: 'treinos', label: 'Treinos' },
   { tela: 'noticias', label: 'Notícias' },
+  { tela: 'staff', label: 'Staff' },
   { tela: 'transferencias', label: 'Transferências' },
   { tela: 'financas', label: 'Finanças' },
   { tela: 'classificacao', label: 'Tabela' },
@@ -21,6 +24,7 @@ const NAV_SUB23: { tela: TelaJogo; label: string }[] = [
   { tela: 'elenco', label: 'Elenco' },
   { tela: 'treinos', label: 'Treinos' },
   { tela: 'noticias', label: 'Notícias' },
+  { tela: 'staff', label: 'Staff' },
   { tela: 'transferencias', label: 'Transferências' },
   { tela: 'financas', label: 'Finanças' },
   { tela: 'classificacao', label: 'Tabela' },
@@ -70,6 +74,8 @@ export function CmCareerShell({
   const limparAviso = useGameStore((s) => s.limparAvisoSalvo);
   const noticias = useGameStore((s) => s.noticias);
   const noticiasVistasIds = useGameStore((s) => s.noticiasVistasIds);
+  const mundoClube = useGameStore((s) => s.mundoClube);
+  const auxiliar = obterAuxiliarTecnico(mundoClube);
   const vistas = new Set(noticiasVistasIds);
   const noticiasNovas = noticias.filter((n) => !vistas.has(n.id)).length;
 
@@ -100,7 +106,8 @@ export function CmCareerShell({
                   type="button"
                   onClick={() => irPara(item.tela)}
                   className={`relative rounded px-2 py-1 text-xs font-medium ${
-                    tela === item.tela
+                    tela === item.tela ||
+                    (item.tela === 'staff' && tela === 'perfil_staff')
                       ? modoSub23
                         ? 'bg-sky-900 text-sky-100'
                         : 'bg-emerald-900 text-emerald-100'
@@ -167,8 +174,18 @@ export function CmCareerShell({
     >
       {modoSub23 && clubeRealId && (
         <p className="mb-3 rounded border border-sky-900/60 bg-sky-950/30 px-3 py-2 text-xs text-sky-200">
-          Modo Sub23 — visualização. Partidas, táticas e calendário são controlados pela IA. Única
-          ação: promover atletas em Elenco.
+          O Sub-23 é controlado pelo auxiliar técnico{' '}
+          {auxiliar ? (
+            <StaffNameLink
+              staffId={auxiliar.id}
+              className="font-semibold text-sky-50 underline-offset-2 hover:underline"
+            >
+              {auxiliar.nome}
+            </StaffNameLink>
+          ) : (
+            'do clube'
+          )}
+          . Única ação sua: promover atletas em Elenco.
         </p>
       )}
       {children}

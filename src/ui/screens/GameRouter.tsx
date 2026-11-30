@@ -22,6 +22,7 @@ import { PlayerProfileScreen } from './PlayerProfileScreen';
 import { PreMatchReportScreen } from './PreMatchReportScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { StaffScreen } from './StaffScreen';
+import { StaffProfileScreen } from './StaffProfileScreen';
 import { BaseScreen } from './BaseScreen';
 import { Sub23Screen } from './Sub23Screen';
 import { TreinosScreen } from './TreinosScreen';
@@ -93,6 +94,9 @@ export function GameRouter() {
       break;
     case 'staff':
       telaAtual = <StaffScreen />;
+      break;
+    case 'perfil_staff':
+      telaAtual = <StaffProfileScreen />;
       break;
     case 'base':
       telaAtual = <BaseScreen />;

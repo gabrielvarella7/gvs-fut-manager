@@ -111,6 +111,7 @@ export type TelaJogo =
   | 'transferencias'
   | 'financas'
   | 'staff'
+  | 'perfil_staff'
   | 'treinos'
   | 'base'
   | 'sub23'

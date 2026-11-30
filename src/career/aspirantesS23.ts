@@ -254,7 +254,7 @@ export function sincronizarAspirantesComBrasileirao(
           id: `aspirantes_jogo_${r}_${clubeUsuarioId}`,
           data: new Date().toISOString(),
           titulo: `${NOME_COMPETICAO_SUB23} · rodada ${r}`,
-          texto: `Sub-23 ${casa ? 'mandante' : 'visitante'} vs ${advNome}: ${gf}×${gc} (disputa controlada pela IA).`,
+          texto: `Sub-23 ${casa ? 'mandante' : 'visitante'} vs ${advNome}: ${gf}×${gc} (disputa controlada pelo auxiliar técnico).`,
         });
       }
     }

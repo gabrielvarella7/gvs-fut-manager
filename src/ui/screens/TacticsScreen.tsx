@@ -31,6 +31,7 @@ import type {
 } from '../../types/tactics';
 import { CmCareerShell } from '../cm/CmCareerShell';
 import { CmBtn } from '../cm/CmShell';
+import { StaffNameLink } from '../components/StaffNameLink';
 import { TacticPitch } from '../tactics/TacticPitch';
 import { TacticSquadPanel } from '../tactics/TacticSquadPanel';
 import type { EsquemaTatico, Jogador } from '../../types/schema';
@@ -40,16 +41,28 @@ type AbaTatica = 'esquemas' | 'jogadores' | 'filosofia';
 
 function TacticsSub23ReadOnly() {
   const esquemaAtual = useGameStore((s) => s.esquemaAtual);
+  const mundo = useGameStore((s) => s.mundoClube);
+  const auxiliar = mundo?.staff.find((p) => p.cargo === 'ASSISTENTE_TECNICO');
   return (
     <CmCareerShell
       titulo="Táticas Sub23"
-      subtitulo="Somente leitura — a IA define escalação e esquema do Sub-23"
+      subtitulo="Somente leitura — o Auxiliar Técnico define escalação e esquema"
     >
       <div className="rounded border border-sky-900/50 bg-sky-950/20 p-4 text-sm text-zinc-300">
         <p className="font-medium text-sky-100">Você não gerencia táticas do Sub-23.</p>
         <p className="mt-2 text-zinc-400">
-          Escalação, formação e instruções são escolhidas automaticamente pela IA em cada partida do
-          Brasileirão Sub23. Use Elenco para promover atletas ao profissional.
+          Escalação, formação e instruções são definidas pelo auxiliar técnico{' '}
+          {auxiliar ? (
+            <StaffNameLink
+              staffId={auxiliar.id}
+              className="font-medium text-sky-100 underline-offset-2 hover:underline"
+            >
+              {auxiliar.nome}
+            </StaffNameLink>
+          ) : (
+            'do clube'
+          )}{' '}
+          em cada partida do Brasileirão Sub23. Use Elenco para promover atletas ao profissional.
         </p>
         <p className="mt-3 text-xs text-zinc-500">
           Esquema de referência do clube profissional: {esquemaAtual}

@@ -77,11 +77,18 @@ const ROTULO_STAFF: Record<CargoStaff, string> = {
   FISIOLOGISTA: 'Fisiologista',
   OLHEIRO: 'Olheiro',
   DIRETOR_BASE: 'Diretor da base',
-  ASSISTENTE_TECNICO: 'Assistente técnico',
+  ASSISTENTE_TECNICO: 'Auxiliar Técnico',
 };
 
 export function rotuloCargoStaff(cargo: CargoStaff): string {
   return ROTULO_STAFF[cargo];
+}
+
+/** Auxiliar Técnico (às vezes só “Auxiliar”) — controla o Sub-23. */
+export function obterAuxiliarTecnico(
+  mundo: EstadoMundoClube | null | undefined,
+): ProfissionalStaff | undefined {
+  return mundo?.staff.find((s) => s.cargo === 'ASSISTENTE_TECNICO');
 }
 
 function nivelStaffBase(prestigio: number, offset: number): number {
