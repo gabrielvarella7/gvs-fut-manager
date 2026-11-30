@@ -136,6 +136,7 @@
 
 .assistente-painel__cabecalho {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
@@ -168,6 +169,7 @@
 }
 
 .assistente-painel__aviso {
+  flex-shrink: 0;
   margin: 0.5rem 0.75rem 0;
   border-radius: 0.375rem;
   border: 1px solid rgba(251, 191, 36, 0.35);
@@ -184,6 +186,7 @@
 }
 
 .assistente-painel__ok {
+  flex-shrink: 0;
   margin: 0.5rem 0.75rem 0;
   border-radius: 0.375rem;
   border: 1px solid rgba(116, 172, 223, 0.35);
@@ -195,6 +198,7 @@
 }
 
 .assistente-painel__chave {
+  flex-shrink: 0;
   margin: 0.5rem 0.75rem 0;
   display: flex;
   flex-direction: column;
@@ -296,6 +300,7 @@
 
 .assistente-painel__sugestoes {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 0.35rem;
   padding: 0 0.75rem 0.5rem;
@@ -317,6 +322,7 @@
 
 .assistente-painel__form {
   display: flex;
+  flex-shrink: 0;
   gap: 0.4rem;
   border-top: 1px solid rgba(116, 172, 223, 0.2);
   padding: 0.65rem 0.75rem;

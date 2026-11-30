@@ -16,8 +16,9 @@ A chave **nunca** vai em `VITE_*`, no bundle de build, no chat do jogo, nem em i
 ### A) No jogo (mais simples — GitHub Pages / celular)
 
 1. Abra o assistente (**?**).
-2. No campo **Chave Gemini (só neste navegador)**, cole a chave e clique **Guardar**.
-3. A chave fica em `localStorage` deste aparelho/navegador — não sobe para o repositório.
+2. O painel **sempre** mostra o campo **Chave Gemini (só neste navegador)** — cole a chave e clique **Guardar**.
+3. A chave fica em `localStorage` (`gvs_gemini_api_key`) deste aparelho/navegador — não sobe para o repositório.
+4. **Nunca** cole a chave na caixa de pergunta do chat (o jogo trata isso como mensagem, não como configuração).
 
 Use **Remover** se quiser apagar a chave local.
 
@@ -78,7 +79,7 @@ Se publicar um proxy com Cursor, declare o segredo `GEMINI_API_KEY` (não use pr
 
 1. Proxy com `GEMINI_API_KEY` no servidor (`npm run dev` / Vercel / Worker) — se `GET /api/assistente` reportar `configured: true`.
 2. Senão, chave guardada no painel (`localStorage`).
-3. Senão, “Assistente indisponível” + campo para colar a chave.
+3. Senão, “Assistente indisponível” com texto pedindo para colar a chave no campo **Guardar** (nunca no chat). O campo de chave permanece sempre visível no painel.
 
 ## 4. O que o assistente responde
 

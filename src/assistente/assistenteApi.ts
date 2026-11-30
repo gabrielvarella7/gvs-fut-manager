@@ -27,10 +27,15 @@ export function assistenteEndpoint(): string {
   return `${base}api/assistente`;
 }
 
+const MSG_COLE_CHAVE =
+  'Cole a chave Gemini no campo “Chave Gemini (só neste navegador)” e clique Guardar. Nunca cole a chave na pergunta do chat.';
+
 async function checarProxy(): Promise<AssistenteStatus | null> {
   try {
     const res = await fetch(assistenteEndpoint(), { method: 'GET' });
-    if (res.status === 404) return null;
+    if (res.status === 404 || res.status === 405) return null;
+    const ctype = res.headers.get('content-type') || '';
+    if (!ctype.includes('application/json')) return null;
     const data = (await res.json()) as AssistenteStatus;
     if (!res.ok) return null;
     if (data.configured) {
@@ -69,17 +74,14 @@ export async function checarAssistente(): Promise<AssistenteStatus> {
     return {
       ok: true,
       configured: false,
-      message:
-        proxy.message ||
-        'Assistente indisponível: defina GEMINI_API_KEY no servidor ou cole sua chave no painel (só neste navegador).',
+      message: proxy.message || MSG_COLE_CHAVE,
     };
   }
 
   return {
     ok: false,
     configured: false,
-    message:
-      'Assistente indisponível neste host. Cole sua chave Gemini no painel (só neste navegador) ou configure o proxy — veja docs/ASSISTENTE-GEMINI.md.',
+    message: MSG_COLE_CHAVE,
   };
 }
 
@@ -107,9 +109,7 @@ export async function perguntarAssistente(
           code: 'code' in data ? data.code : undefined,
           error:
             ('error' in data && data.error) ||
-            (res.status === 404
-              ? 'Assistente indisponível neste host (sem proxy /api). Cole a chave no painel ou configure VITE_ASSISTENTE_API_URL.'
-              : 'Não foi possível obter resposta.'),
+            (res.status === 404 ? MSG_COLE_CHAVE : 'Não foi possível obter resposta.'),
         };
       }
       return data;
@@ -128,7 +128,6 @@ export async function perguntarAssistente(
   return {
     ok: false,
     code: 'assistente_indisponivel',
-    error:
-      'Assistente indisponível. Cole sua chave Gemini no painel (só neste navegador) ou defina GEMINI_API_KEY no servidor — nunca no chat.',
+    error: MSG_COLE_CHAVE,
   };
 }

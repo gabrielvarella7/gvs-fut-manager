@@ -23,7 +23,8 @@ export async function perguntarGeminiBrowser(
     return {
       ok: false,
       code: 'assistente_indisponivel',
-      error: 'Cole sua chave Gemini nas configurações do assistente (só neste navegador).',
+      error:
+        'Cole a chave Gemini no campo “Chave Gemini (só neste navegador)” e clique Guardar. Nunca cole a chave na pergunta do chat.',
     };
   }
 
