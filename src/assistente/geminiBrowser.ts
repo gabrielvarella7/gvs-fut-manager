@@ -1,6 +1,6 @@
 /**
- * Chamada Gemini no navegador com chave local (GitHub Pages / sem proxy).
- * A chave fica só em localStorage; nunca no bundle de build.
+ * Fallback Gemini no navegador com chave local (só desenvolvimento).
+ * Produção usa o proxy `/api/assistente`. A chave nunca vai no bundle de build.
  */
 import { montarSystemInstruction } from '../../server/assistente/conhecimento.mjs';
 
@@ -9,7 +9,7 @@ type AssistenteResposta =
   | { ok: true; resposta: string; modelo?: string }
   | { ok: false; error: string; code?: string };
 
-const DEFAULT_MODEL = 'gemini-2.0-flash';
+const DEFAULT_MODEL = 'gemini-3.8-flash';
 const MAX_MESSAGE_CHARS = 1200;
 const MAX_HISTORY = 8;
 
@@ -24,7 +24,7 @@ export async function perguntarGeminiBrowser(
       ok: false,
       code: 'assistente_indisponivel',
       error:
-        'Cole a chave Gemini no campo “Chave Gemini (só neste navegador)” e clique Guardar. Nunca cole a chave na pergunta do chat.',
+        'Assistente indisponível: configure GEMINI_API_KEY no proxy do servidor (ou fallback local só em dev).',
     };
   }
 

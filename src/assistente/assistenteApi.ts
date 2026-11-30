@@ -16,9 +16,8 @@ export type AssistenteResposta =
   | { ok: false; error: string; code?: string };
 
 /**
- * URL do proxy. Em dev/Vercel: `/api/assistente`.
- * No GitHub Pages: defina `VITE_ASSISTENTE_API_URL` apontando ao Worker/Vercel,
- * ou cole a chave Gemini no painel do assistente (localStorage).
+ * URL do proxy. Em `npm run dev` / Vercel (mesmo host): `/api/assistente`.
+ * No GitHub Pages: defina `VITE_ASSISTENTE_API_URL` (URL absoluta do proxy Vercel/Worker).
  */
 export function assistenteEndpoint(): string {
   const fromEnv = (import.meta.env.VITE_ASSISTENTE_API_URL as string | undefined)?.trim();
@@ -27,8 +26,8 @@ export function assistenteEndpoint(): string {
   return `${base}api/assistente`;
 }
 
-const MSG_COLE_CHAVE =
-  'Cole a chave Gemini no campo “Chave Gemini (só neste navegador)” e clique Guardar. Nunca cole a chave na pergunta do chat.';
+const MSG_PROXY_OFF =
+  'Assistente indisponível: o proxy ainda não tem GEMINI_API_KEY no servidor. Peça ao admin para configurar o segredo na Vercel (nunca cole chave no chat).';
 
 async function checarProxy(): Promise<AssistenteStatus | null> {
   try {
@@ -50,7 +49,7 @@ async function checarProxy(): Promise<AssistenteStatus | null> {
       ok: true,
       configured: false,
       source: 'proxy',
-      message: data.message,
+      message: data.message || MSG_PROXY_OFF,
     };
   } catch {
     return null;
@@ -66,7 +65,7 @@ export async function checarAssistente(): Promise<AssistenteStatus> {
       ok: true,
       configured: true,
       source: 'local',
-      message: 'Assistente pronto (chave neste navegador).',
+      message: 'Assistente pronto (chave local de desenvolvimento).',
     };
   }
 
@@ -74,14 +73,14 @@ export async function checarAssistente(): Promise<AssistenteStatus> {
     return {
       ok: true,
       configured: false,
-      message: proxy.message || MSG_COLE_CHAVE,
+      message: proxy.message || MSG_PROXY_OFF,
     };
   }
 
   return {
     ok: false,
     configured: false,
-    message: MSG_COLE_CHAVE,
+    message: MSG_PROXY_OFF,
   };
 }
 
@@ -99,7 +98,6 @@ export async function perguntarAssistente(
       });
       const data = (await res.json()) as AssistenteResposta & { error?: string; code?: string };
       if (!res.ok || !data.ok) {
-        // Proxy configurado mas falhou: tenta chave local se existir
         const localKey = lerGeminiLocalKey();
         if (localKey && data.code === 'assistente_indisponivel') {
           return perguntarGeminiBrowser(mensagem, historico, localKey);
@@ -109,7 +107,7 @@ export async function perguntarAssistente(
           code: 'code' in data ? data.code : undefined,
           error:
             ('error' in data && data.error) ||
-            (res.status === 404 ? MSG_COLE_CHAVE : 'Não foi possível obter resposta.'),
+            (res.status === 404 ? MSG_PROXY_OFF : 'Não foi possível obter resposta.'),
         };
       }
       return data;
@@ -128,6 +126,6 @@ export async function perguntarAssistente(
   return {
     ok: false,
     code: 'assistente_indisponivel',
-    error: MSG_COLE_CHAVE,
+    error: MSG_PROXY_OFF,
   };
 }

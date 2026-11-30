@@ -2,58 +2,49 @@
 
 Chat in-game (botão **?** flutuante após o splash) para perguntas sobre regras e UI: energia, Prevenção Muscular, alertas médicos, base, etc.
 
-A chave **nunca** vai em `VITE_*`, no bundle de build, no chat do jogo, nem em issues/PRs.
+**Jogadores nunca colam chave.** O Assistente fala com um proxy serverless que guarda `GEMINI_API_KEY` só no servidor (nunca `VITE_*`, nunca no bundle, nunca no chat).
 
-## 1. Obter a chave Gemini
+Modelo padrão: `gemini-3.8-flash` (substituível via `GEMINI_MODEL`).
+
+## 1. Configuração única (Gabriel / admin)
+
+Faça isto **uma vez**. Não cole a chave no chat do Cursor, em issues nem no jogo.
+
+### A) Obter a chave Gemini
 
 1. Abra [Google AI Studio](https://aistudio.google.com/).
 2. Entre com a conta Google.
-3. Clique em **Get API key** / **Obter chave de API**.
-4. Crie ou escolha um projeto e copie a chave.
+3. **Get API key** → crie/escolha um projeto → copie a chave.
 
-## 2. Onde colar a chave
+### B) Vercel — segredo do proxy (obrigatório)
 
-### A) No jogo (mais simples — GitHub Pages / celular)
+O repo já tem `api/assistente.js` + `vercel.json`.
 
-1. Abra o assistente (**?**).
-2. O painel **sempre** mostra o campo **Chave Gemini (só neste navegador)** — cole a chave e clique **Guardar**.
-3. A chave fica em `localStorage` (`gvs_gemini_api_key`) deste aparelho/navegador — não sobe para o repositório.
-4. **Nunca** cole a chave na caixa de pergunta do chat (o jogo trata isso como mensagem, não como configuração).
+1. [vercel.com](https://vercel.com) → **Add New** → **Project** → importe `gvs-fut-manager` (ou abra o projeto já ligado).
+2. **Settings** → **Environment Variables**.
+3. Adicione:
+   - **Name:** `GEMINI_API_KEY`
+   - **Value:** a chave (cole só no dashboard da Vercel)
+   - **Environments:** Production (e Preview se quiser)
+4. Opcional: `GEMINI_MODEL` = `gemini-3.8-flash` (já é o padrão no código).
+5. **Deployments** → **Redeploy** o último deploy (ou faça um push em `main`).
 
-Use **Remover** se quiser apagar a chave local.
+No host Vercel o cliente chama `/api/assistente` no mesmo domínio — sem chave no browser.
 
-### B) Desenvolvimento local (proxy Vite)
+### C) GitHub Pages → apontar para o proxy Vercel
 
-Copie `env.example` para `.env` na raiz (`.env` já está no `.gitignore`):
+Pages é estático e **não** guarda segredos. O build precisa da URL pública do proxy:
 
-```
-GEMINI_API_KEY=sua-chave-aqui
-```
+1. Depois do deploy Vercel, copie a URL do API, ex.:  
+   `https://SEU-PROJETO.vercel.app/api/assistente`
+2. No GitHub: repo → **Settings** → **Secrets and variables** → **Actions** → aba **Variables** → **New repository variable**
+   - **Name:** `VITE_ASSISTENTE_API_URL`
+   - **Value:** `https://SEU-PROJETO.vercel.app/api/assistente`
+3. Rode de novo o workflow **Deploy site** (push em `main` ou **Actions** → **Run workflow**).
 
-Depois `npm run dev`. O plugin Vite carrega `GEMINI_API_KEY` do `.env` para o middleware `GET/POST /api/assistente` (Vite sozinho **não** coloca vars sem prefixo `VITE_` em `process.env`).
+O workflow injeta `VITE_ASSISTENTE_API_URL` no `npm run build`. O site em Pages continua a UI; as perguntas vão ao proxy.
 
-Alternativa só na sessão do PowerShell:
-
-```powershell
-$env:GEMINI_API_KEY = "sua-chave-aqui"
-npm run dev
-```
-
-### C) Vercel (jogo + API no mesmo deploy)
-
-O projeto já tem `vercel.json` e `api/assistente.js`.
-
-1. [vercel.com](https://vercel.com) → projeto → **Settings** → **Environment Variables**.
-2. Nome: `GEMINI_API_KEY` · Valor: a chave · Environments: Production (e Preview se quiser).
-3. Redeploy.
-
-O cliente chama `/api/assistente` no mesmo domínio (sem precisar colar chave no browser).
-
-### D) GitHub Pages + proxy (opcional)
-
-Pages **não** guarda segredos de servidor. Sem chave local (A), use um proxy:
-
-**Cloudflare Worker** — pasta `workers/assistente/`:
+### Alternativa: Cloudflare Worker
 
 ```bash
 cd workers/assistente
@@ -61,33 +52,37 @@ npx wrangler secret put GEMINI_API_KEY
 npx wrangler deploy
 ```
 
-No build do Pages (GitHub Actions), defina:
+Use a URL do Worker em `VITE_ASSISTENTE_API_URL` (mesmo variable do Pages).
 
-```yaml
-VITE_ASSISTENTE_API_URL: https://mestre-mou-assistente.<sua-conta>.workers.dev
+## 2. Desenvolvimento local
+
+Copie `env.example` → `.env` na raiz:
+
+```
+GEMINI_API_KEY=sua-chave-aqui
+# opcional:
+# GEMINI_MODEL=gemini-3.8-flash
 ```
 
-(ou o URL que o `wrangler deploy` mostrar.)
+`npm run dev` — o plugin Vite expõe `GET/POST /api/assistente` com a chave só no servidor.
 
-**Ou** use o deploy Vercel como URL principal do jogo (ver `DEPLOY-CELULAR.md`) com `GEMINI_API_KEY` lá.
-
-### Cursor Cloud Agents / publish-app
-
-Se publicar um proxy com Cursor, declare o segredo `GEMINI_API_KEY` (não use prefixo `VITE_`). Cole o valor em **Dashboard → Secrets**, nunca no chat.
+Fallback opcional **só em `import.meta.env.DEV`**: campo colapsado “Fallback local” no painel (localStorage). Em produção/Pages esse campo **não aparece**.
 
 ## 3. Prioridade
 
-1. Proxy com `GEMINI_API_KEY` no servidor (`npm run dev` / Vercel / Worker) — se `GET /api/assistente` reportar `configured: true`.
-2. Senão, chave guardada no painel (`localStorage`).
-3. Senão, “Assistente indisponível” com texto pedindo para colar a chave no campo **Guardar** (nunca no chat). O campo de chave permanece sempre visível no painel.
+1. Proxy com `GEMINI_API_KEY` (`npm run dev` / Vercel / Worker) — `GET /api/assistente` → `configured: true`.
+2. Só em dev: chave local no painel (se existir).
+3. Senão: “Assistente indisponível” pedindo ao admin para configurar o segredo na Vercel.
 
 ## 4. O que o assistente responde
 
-Só regras/mecânicas/UI do Mestre Mou, em português (BR). Recusa assuntos fora do jogo. A base está em `server/assistente/conhecimento.mjs` (energia, médico, Prevenção Muscular, base, performance, labels).
+Só regras/mecânicas/UI do Mestre Mou, em português (BR). Base em `server/assistente/conhecimento.mjs`.
 
-## 5. Onde está a UI
+## 5. Arquivos
 
-- Componente: `src/ui/components/AssistenteAjuda.tsx`
-- Montado em `src/ui/screens/GameRouter.tsx` (após o splash de boas-vindas)
-- Cliente API: `src/assistente/assistenteApi.ts`
-- Chave local: `src/assistente/geminiLocalKey.ts` (storage key `gvs_gemini_api_key`)
+- UI: `src/ui/components/AssistenteAjuda.tsx`
+- Cliente: `src/assistente/assistenteApi.ts`
+- Proxy compartilhado: `server/assistente/geminiAssistente.mjs`
+- Vercel: `api/assistente.js`
+- Worker: `workers/assistente/`
+- Dev middleware: `src/vite-plugin-assistente.ts`
