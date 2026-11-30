@@ -117,7 +117,7 @@ export function OfficeHubScreen() {
       titulo={clube?.nome_completo ?? 'Escritório'}
       subtitulo={
         modoSub23
-          ? `Sub-23 · ${nomeCompS23} · IA gerencia elenco e partidas`
+          ? `Sub-23 · ${nomeCompS23} · Auxiliar Técnico gerencia elenco e partidas`
           : `Técnico: ${perfil?.nome ?? '—'} · ${campeonato?.nome ?? 'Campeonato'} · Esquema: ${esquema}`
       }
     >
@@ -263,7 +263,7 @@ export function OfficeHubScreen() {
 
               {modoSub23 ? (
                 <p className="mt-3 text-sm text-sky-200">
-                  Partida disputada automaticamente pela IA — acompanhe em Tabela e Calendário.
+                  Partida disputada pelo auxiliar técnico — acompanhe em Tabela e Calendário.
                 </p>
               ) : diaJogo ? (
                 <div className="mt-3 flex flex-col gap-2">
@@ -317,7 +317,7 @@ export function OfficeHubScreen() {
           {modoSub23 && (
             <>
               {' '}
-              · Disputa 100% pela IA · promoção em Elenco
+              · Controlado pelo Auxiliar · promoção em Elenco
             </>
           )}
         </p>
@@ -332,8 +332,9 @@ export function OfficeHubScreen() {
                 { label: 'Tabela', hint: posicao != null && posicao > 0 ? `${posicao}º` : '—', onClick: () => irPara('classificacao') },
                 { label: 'Calendário', hint: '38 jogos Sub23', onClick: () => irPara('calendario') },
                 { label: 'Notícias', hint: String(noticiasS23.length || noticias.length), onClick: () => irPara('noticias') },
-                { label: 'Táticas', hint: 'Somente leitura (IA)', onClick: () => irPara('tatica') },
-                { label: 'Treinos', hint: 'Somente leitura (IA)', onClick: () => irPara('treinos') },
+                { label: 'Staff', hint: 'Auxiliar · Sub-23', onClick: () => irPara('staff') },
+                { label: 'Táticas', hint: 'Somente leitura (Auxiliar)', onClick: () => irPara('tatica') },
+                { label: 'Treinos', hint: 'Somente leitura (Auxiliar)', onClick: () => irPara('treinos') },
                 { label: 'Transferências', hint: 'Somente leitura', onClick: () => irPara('transferencias') },
                 { label: 'Finanças', hint: 'Somente leitura', onClick: () => irPara('financas') },
               ]

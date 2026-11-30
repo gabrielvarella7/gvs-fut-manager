@@ -119,7 +119,7 @@ export function gerarNoticiaAssistenteMercado(params: {
       return {
         id: `ast_ruim_${params.rodada}_${alvo.id}`,
         data: agora,
-        titulo: 'Assistente técnico · alerta de mercado',
+        titulo: 'Auxiliar Técnico · alerta de mercado',
         texto: `O auxiliar sugere evitar ${alvo.nome} (${alvo.overall} OVR, ${timeNome}): custo-benefício fraco para ${posCarente}. (Confiança da análise: ${Math.round(precisao * 100)}%)`,
       };
     }
@@ -127,7 +127,7 @@ export function gerarNoticiaAssistenteMercado(params: {
     return {
       id: `ast_compra_${params.rodada}_${alvo.id}`,
       data: agora,
-      titulo: 'Assistente técnico · indicação de contratação',
+      titulo: 'Auxiliar Técnico · indicação de contratação',
       texto: `Para reforçar ${posCarente}, o auxiliar destaca ${alvo.nome} (${alvo.overall} OVR, ${timeNome}) — valor ~${Math.round(valorMercado(alvo) / 1_000_000)}M. Confiança: ${Math.round(precisao * 100)}%.`,
     };
   }
@@ -138,14 +138,14 @@ export function gerarNoticiaAssistenteMercado(params: {
       return {
         id: `ast_venda_${params.rodada}_${pior.id}`,
         data: agora,
-        titulo: 'Assistente técnico · enxugar elenco',
+        titulo: 'Auxiliar Técnico · enxugar elenco',
         texto: `O auxiliar recomenda avaliar saída de ${pior.nome} (${pior.overall} OVR, ${pior.posicao}) — abaixo da média do grupo (${Math.round(params.mediaOvrElenco)}).`,
       };
     }
     return {
       id: `ast_manter_${params.rodada}_${pior.id}`,
       data: agora,
-      titulo: 'Assistente técnico · manter no elenco',
+      titulo: 'Auxiliar Técnico · manter no elenco',
       texto: `Apesar do OVR modesto, o auxiliar pede paciência com ${pior.nome} nesta fase da temporada.`,
     };
   }

@@ -55,7 +55,7 @@ export function CalendarScreen() {
         </p>
         {modoSub23 && (
           <p className="mt-1 text-xs text-sky-300">
-            Resultados atualizados pela IA junto com o calendário profissional.
+            Resultados atualizados pelo Auxiliar Técnico junto com o calendário profissional.
           </p>
         )}
       </CmPanel>

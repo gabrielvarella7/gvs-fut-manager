@@ -115,7 +115,8 @@ export function ClubSquadScreen() {
         )}
         {modoSub23 && (
           <p className="mt-1 text-xs text-sky-300/90">
-            Modo Sub23 — somente visualização. Transferências são do plantel profissional.
+            Modo Sub23 — elenco do Auxiliar Técnico (somente visualização). Transferências são do
+            plantel profissional.
           </p>
         )}
       </CmPanel>

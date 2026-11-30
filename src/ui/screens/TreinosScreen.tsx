@@ -81,12 +81,12 @@ export function TreinosScreen() {
     return (
       <CmCareerShell
         titulo="Treinos Sub23"
-        subtitulo="Somente leitura — preparação física e microciclos pela IA"
+        subtitulo="Somente leitura — preparação física e microciclos pelo Auxiliar Técnico"
       >
         <CmPanel>
           <p className="text-sm text-zinc-300">
-            O Sub-23 não usa a programação de treinos do profissional. A IA cuida da preparação dos
-            aspirantes automaticamente entre as rodadas do Brasileirão Sub23.
+            O Sub-23 não usa a programação de treinos do profissional. O auxiliar técnico cuida da
+            preparação dos aspirantes automaticamente entre as rodadas do Brasileirão Sub23.
           </p>
           <p className="mt-2 text-xs text-zinc-500">
             Nenhuma sessão pode ser editada neste modo. Volte ao profissional para treinar o elenco

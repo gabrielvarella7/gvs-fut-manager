@@ -142,9 +142,71 @@ export function calcularDesempenho(jogos: JogoTorneio[], timeUsuarioId: string):
   return { pontos, vitorias, empates, derrotas, golsPro, golsContra, nota };
 }
 
+const FRASES_PITCH_TORNEIO = [
+  (nome: string) =>
+    `Diretoria do ${nome} impressionada com seu torneio. Proposta de contrato.`,
+  (nome: string) =>
+    `O ${nome} vê potencial e oferece chance no elenco.`,
+  (nome: string) =>
+    `O ${nome} busca técnico para projeto de médio prazo.`,
+  (nome: string) =>
+    `No ${nome} acreditam que o seu torneio amador mostra fome de trabalho — querem você no banco.`,
+  (nome: string) =>
+    `A diretoria do ${nome} precisa de um técnico jovem para reorganizar o vestiário. Você entrou na mira.`,
+];
+
+/** Frases de pitch para propostas ao pular o torneio (sempre renovadas). */
+export const FRASES_PITCH_PULAR = [
+  (nome: string) =>
+    `Temos pouco dinheiro e achamos que você fará um bom trabalho no ${nome}.`,
+  (nome: string) =>
+    `Acreditamos que você alcançará nosso objetivo de se salvar da Série B no ${nome}.`,
+  (nome: string) =>
+    `Temos um elenco jovem e precisamos de um treinador jovem no ${nome}.`,
+  (nome: string) =>
+    `O ${nome} é um dos clubes mais modestos da Série A e oferece chance a um técnico iniciante sem passar pelo torneio amador.`,
+  (nome: string) =>
+    `No ${nome} a verba é curta, mas a diretoria confia que um técnico sem vitórias fáceis pode mudar o clima.`,
+  (nome: string) =>
+    `O projeto do ${nome} é sobreviver primeiro: buscamos alguém com fome, não com currículo milionário.`,
+  (nome: string) =>
+    `A base do ${nome} produz, o profissional ainda não. Queremos um técnico que confie nos jovens.`,
+  (nome: string) =>
+    `Poucos querem o banco do ${nome} agora. Nós queremos alguém que aceite o desafio de baixo para cima.`,
+  (nome: string) =>
+    `No ${nome} não há estrelas — há camisas. Acreditamos que você encaixa nesse perfil.`,
+  (nome: string) =>
+    `A meta do ${nome} é clara: pontos, suor e evitar o Z4. A proposta é honesta.`,
+];
+
+function escolherFrasePitch(
+  frases: ((nome: string) => string)[],
+  nome: string,
+  rnd: () => number,
+  usadas: Set<number>,
+): string {
+  const livres = frases.map((_, i) => i).filter((i) => !usadas.has(i));
+  const pool = livres.length > 0 ? livres : frases.map((_, i) => i);
+  const idx = pool[Math.floor(rnd() * pool.length)]!;
+  usadas.add(idx);
+  return frases[idx]!(nome);
+}
+
+function embaralhar<T>(arr: T[], rnd: () => number): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const tmp = out[i]!;
+    out[i] = out[j]!;
+    out[j] = tmp;
+  }
+  return out;
+}
+
 export function gerarPropostas(
   desempenho: DesempenhoTorneio,
   timesReais: { id: string; nome: string; forca_geral: number }[],
+  rnd: () => number = Math.random,
 ): import('./types').PropostaClube[] {
   const ordenados = [...timesReais].sort((a, b) => b.forca_geral - a.forca_geral);
   const maxNota = 12;
@@ -153,31 +215,41 @@ export function gerarPropostas(
   let inicio = Math.floor((1 - ratio) * (ordenados.length - 4));
   inicio = Math.max(0, Math.min(inicio, ordenados.length - 3));
   const faixa = ordenados.slice(inicio, inicio + 4);
+  const usadas = new Set<number>();
 
   return faixa.map((t) => ({
     timeId: t.id,
     timeNome: t.nome,
     forca: t.forca_geral,
-    mensagem:
-      desempenho.vitorias >= 2
-        ? `Diretoria do ${t.nome} impressionada com seu torneio. Proposta de contrato.`
-        : desempenho.empates >= 2
-          ? `O ${t.nome} vê potencial e oferece chance no elenco.`
-          : `O ${t.nome} busca técnico para projeto de médio prazo.`,
+    mensagem: escolherFrasePitch(FRASES_PITCH_TORNEIO, t.nome, rnd, usadas),
   }));
 }
 
-/** Propostas só dos clubes mais fracos — carreira sem torneio inicial. */
+/**
+ * Propostas só dos clubes mais fracos — carreira sem torneio inicial.
+ * Quantidade e quais clubes (sempre no pool dos piores) variam a cada pulo;
+ * frases de pitch também são aleatórias.
+ */
 export function gerarPropostasPioresTimes(
   timesReais: { id: string; nome: string; forca_geral: number }[],
-  quantidade = 4,
+  quantidadeMax = 4,
+  rnd: () => number = Math.random,
 ): import('./types').PropostaClube[] {
-  const piores = [...timesReais].sort((a, b) => a.forca_geral - b.forca_geral).slice(0, quantidade);
-  return piores.map((t) => ({
+  if (timesReais.length === 0) return [];
+  const ordenados = [...timesReais].sort((a, b) => a.forca_geral - b.forca_geral);
+  const tamanhoPool = Math.min(Math.max(quantidadeMax + 4, 6), ordenados.length);
+  const pool = ordenados.slice(0, tamanhoPool);
+  const qMin = Math.min(2, pool.length);
+  const qMax = Math.min(quantidadeMax, pool.length);
+  const quantidade =
+    qMin >= qMax ? qMax : qMin + Math.floor(rnd() * (qMax - qMin + 1));
+  const escolhidos = embaralhar(pool, rnd).slice(0, quantidade);
+  const usadas = new Set<number>();
+  return escolhidos.map((t) => ({
     timeId: t.id,
     timeNome: t.nome,
     forca: t.forca_geral,
-    mensagem: `O ${t.nome} (um dos clubes mais modestos da Série A) oferece chance a um técnico iniciante sem passar pelo torneio amador.`,
+    mensagem: escolherFrasePitch(FRASES_PITCH_PULAR, t.nome, rnd, usadas),
   }));
 }
 

@@ -64,7 +64,6 @@ export function OffersScreen() {
               >
                 <div className="flex justify-between gap-2">
                   <span className="text-lg font-semibold text-emerald-100">{p.timeNome}</span>
-                  <span className="text-sm text-zinc-500">Força {p.forca}</span>
                 </div>
                 <p className="mt-2 text-sm text-zinc-400">{p.mensagem}</p>
               </button>

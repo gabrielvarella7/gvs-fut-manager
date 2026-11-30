@@ -78,7 +78,7 @@ export function SquadScreen() {
     return (
       <CmCareerShell
         titulo={`Elenco Sub23 — ${timeReal?.nome_completo ?? 'Clube'}`}
-        subtitulo={`${elencoS23.length}/${TAMANHO_ELENCO_SUB23} atletas · plantel pro ${plantel}/${TETO_PLANTEL_PRO_SUB23} · IA gerencia`}
+        subtitulo={`${elencoS23.length}/${TAMANHO_ELENCO_SUB23} atletas · plantel pro ${plantel}/${TETO_PLANTEL_PRO_SUB23} · Auxiliar gerencia`}
       >
         <CmPanel className="mb-4">
           <p className="text-xs text-zinc-500">Única ação do modo Sub23</p>
