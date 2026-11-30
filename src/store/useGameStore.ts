@@ -112,7 +112,11 @@ import {
   gerarNoticiasEncerramentoRodada,
   montarContextoEncerramentoRodada,
 } from '../career/noticiasEncerramentoRodada';
-import { marcarJogador } from '../career/noticiasMarkup';
+import {
+  formatarNomeNoticia,
+  marcarClube,
+  marcarJogador,
+} from '../career/noticiasMarkup';
 import {
   aplicarFocoBase,
   aplicarInvestimentoBase,
@@ -804,7 +808,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
       set({ tela: 'escritorio' });
       return true;
     }
-    const textoContratacao = `${s.perfil.nome} é o novo técnico do ${clube.nome_completo}. Torcida e diretoria esperam evolução no ${s.campeonato?.nome ?? 'campeonato'}.`;
+    const nomeTecnico = formatarNomeNoticia(s.perfil.nome);
+    const clubeLink = marcarClube(clube.id, clube.nome_completo || clube.nome);
+    const textoContratacao = `${nomeTecnico} é o novo técnico do ${clubeLink}. Torcida e diretoria esperam evolução no ${s.campeonato?.nome ?? 'campeonato'}.`;
     const jaExiste = s.noticias.some(
       (n) => n.titulo === 'Contratação confirmada' && n.texto === textoContratacao,
     );
@@ -852,12 +858,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
       temporadaAno: brasileirao.temporadaAno ?? 2026,
       seed: id.length * 4243 + (brasileirao.temporadaAno ?? 2026) * 17,
     });
-    const auxiliarNome = obterAuxiliarTecnico(mundoClube)?.nome ?? 'do clube';
+    const auxiliarRaw = obterAuxiliarTecnico(mundoClube)?.nome;
+    const auxiliarNome = auxiliarRaw
+      ? formatarNomeNoticia(auxiliarRaw)
+      : 'do clube';
     const noticiaS23: typeof noticia = {
       id: `n_s23_${Date.now()}`,
       data: new Date().toISOString(),
       titulo: 'Brasileirão Sub23',
-      texto: `O Sub-23 do ${clube.nome} entrou no Brasileirão Sub23 com 22 atletas. O Sub-23 é controlado pelo auxiliar técnico ${auxiliarNome} — use o modo Sub23 para acompanhar e promover atletas ao profissional.`,
+      texto: `O Sub-23 do ${marcarClube(clube.id, clube.nome)} entrou no Brasileirão Sub23 com 22 atletas. O Sub-23 é controlado pelo auxiliar técnico ${auxiliarNome} — use o modo Sub23 para acompanhar e promover atletas ao profissional.`,
     };
     let financas = inicializarFinancasClube(clube, elencoClube);
     financas = sincronizarFinancasComercial(financas, comercial, 10);
